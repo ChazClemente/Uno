@@ -648,7 +648,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     Budgets: 'Give each category a spending limit.',
     Accounts: 'See balances and net worth together.',
   }
-  const title = { Home: profile?.preferred ? `Hello, ${profile.preferred}!` : 'Cash overview', History: 'Transaction history', Analytics: 'Cash analytics', Profile: 'Profiles & Sync', Notifications: 'Notifications', Budgets:'Budgets', Accounts:'Accounts' }
+  const title = { Home: (profile?.preferred || (account && prefs.preferredName)) ? `Hello, ${profile?.preferred || prefs.preferredName}!` : 'Cash overview', History: 'Transaction history', Analytics: 'Cash analytics', Profile: 'Profiles & Sync', Notifications: 'Notifications', Budgets:'Budgets', Accounts:'Accounts' }
   const auxiliary = view === 'Profile' || view === 'Notifications'
   const theme=prefs.theme==='System' ? systemDark?'dark':'light' : prefs.theme.toLowerCase()
   const contrast=[1,3,5].map(i=>parseInt(prefs.color.slice(i,i+2),16)/255).map(s=>s<=.04045?s/12.92:((s+.055)/1.055)**2.4)
@@ -726,12 +726,11 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No entries match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
       </>}
       {view === 'Analytics' && <>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><Periods value={period} change={setPeriod} /><button type="button" className={outline} onClick={()=>go('Budgets')}><Icon name="analytics" size={17} /> Manage budgets</button></div>
         <div className="space-y-4">{summaryCards}<MonthlyReport rows={entries} day={day}/><Categories rows={subset} spent={summary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
       </>}
       {view === 'Budgets' && <Budgets entries={entries} day={day} prefs={prefs} edit={budgets=>updatePrefs({budgets})}/>}
       {view === 'Accounts' && <Accounts entries={entries} day={day} prefs={prefs} edit={()=>openSettings('Wallet details')}/>}
-      {view === 'Profile' && <Profiles profiles={local.profiles} activeId={workspace} email={cloudAccount?.email} accountReady={accountReady} busy={busy} select={chooseWorkspace} create={createProfile} update={(id, patch) => {
+      {view === 'Profile' && <Profiles accountName={cloudPrefs.preferredName} updateAccountName={preferredName => updatePrefs({ preferredName })} profiles={local.profiles} activeId={workspace} email={cloudAccount?.email} accountReady={accountReady} busy={busy} select={chooseWorkspace} create={createProfile} update={(id, patch) => {
         try { patchLocal(id, () => patch); notify('Profile saved.') } catch (error) { notify(message(error)) }
       }} signIn={() => setModal({ kind: 'auth' })} logout={() => void logout()} wallet={() => go('Accounts')} />}
       {view === 'Notifications' && <Notifications inbox={inbox} items={notices} sample={sample} change={updateInbox} />}

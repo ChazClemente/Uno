@@ -30,7 +30,7 @@ type Shortcut = keyof typeof shortcuts
 export type Plan = { name: string; day: string; cents: number; monthly: boolean }
 export type Preferences = {
   theme: typeof themes[number]; color: string; window: typeof windows[number]; mode: typeof modes[number]
-  defaultAccount: string; cycle: number; streakGoal: typeof streakGoals[number]
+  preferredName: string; defaultAccount: string; cycle: number; streakGoal: typeof streakGoals[number]
   sections: { key: Section; enabled: boolean }[]; shortcuts: { key: Shortcut; enabled: boolean }[]
   budgets: Partial<Record<typeof budgetNames[number], number>>
   plans: Plan[]; debt: number; receivable: number; goalName: string; goalTarget: number; goalSaved: number
@@ -38,7 +38,7 @@ export type Preferences = {
 
 export const defaults: Preferences = {
   ...switches, theme: 'Dark', color: colors['Uno Green'], window: '30 days', mode: 'Last used',
-  defaultAccount: 'Cash', cycle: 1, streakGoal: 7, budgets: {}, plans: [], debt: 0, receivable: 0,
+  preferredName: '', defaultAccount: 'Cash', cycle: 1, streakGoal: 7, budgets: {}, plans: [], debt: 0, receivable: 0,
   goalName: '', goalTarget: 0, goalSaved: 0,
   sections: (Object.keys(homeSections) as Section[]).map(key => ({ key, enabled: ['summary','budgets','recent'].includes(key) })),
   shortcuts: (Object.keys(shortcuts) as Shortcut[]).map(key => ({ key, enabled: key !== 'accounts' })),
@@ -67,7 +67,7 @@ export function normalizePreferences(value: unknown): Preferences {
     window: pick(windows, raw.window, defaults.window), streakGoal: pick(streakGoals, raw.streakGoal, defaults.streakGoal),
     color: typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color.toLowerCase() : defaults.color,
     defaultAccount: typeof raw.defaultAccount === 'string' ? text(raw.defaultAccount) : defaults.defaultAccount,
-    cycle: integer(raw.cycle, 1, 31, 1), sections: ordered(defaults.sections, raw.sections), shortcuts: ordered(defaults.shortcuts, raw.shortcuts),
+    preferredName: text(raw.preferredName, 40), cycle: integer(raw.cycle, 1, 31, 1), sections: ordered(defaults.sections, raw.sections), shortcuts: ordered(defaults.shortcuts, raw.shortcuts),
     budgets: Object.fromEntries(budgetNames.map(k => [k, minor(budgets[k])])),
     debt: minor(raw.debt), receivable: minor(raw.receivable), goalName: text(raw.goalName),
     goalTarget: minor(raw.goalTarget), goalSaved: minor(raw.goalSaved),

@@ -5,10 +5,11 @@ import { Icon, input, outline, primary, surface } from './uno-ui'
 
 const badge = 'shrink-0 rounded-xl bg-[#d9efde] px-2.5 py-1.5 text-xs font-extrabold text-[#24583a] in-[[data-uno-theme=dark]]:bg-[#243e2e] in-[[data-uno-theme=dark]]:text-[#b7ebc5] in-[[data-uno-theme=amoled]]:bg-[#243e2e] in-[[data-uno-theme=amoled]]:text-[#b7ebc5]'
 
-export function Profiles({ profiles, activeId, email, busy, accountReady, select, create, update, signIn, logout, wallet }: {
+export function Profiles({ profiles, activeId, email, busy, accountReady, select, create, update, signIn, logout, wallet, accountName, updateAccountName }: {
   profiles: LocalProfile[]; activeId: string; email?: string; busy: boolean; accountReady: boolean
   select: (id: string) => void; create: (name: string) => void; update: (id: string, patch: { name?: string; preferred?: string }) => void
   signIn: () => void; logout: () => void; wallet: () => void
+  accountName: string; updateAccountName: (name: string) => void
 }) {
   const profile = profiles.find(item => item.id === activeId)
   const [name, setName] = useState('')
@@ -36,14 +37,14 @@ export function Profiles({ profiles, activeId, email, busy, accountReady, select
     <section className={`${surface} p-4 sm:p-5`}>
       <h2 className="text-lg font-extrabold">Preferred name</h2>
       <p className="mt-1 text-sm text-muted">Choose how Uno greets you on Home.</p>
-      {profile ? <PreferredName key={profile.id} value={profile.preferred} update={value => update(profile.id, { preferred: value })} /> : <p className="mt-3 rounded-xl bg-paper p-3 text-sm text-muted">Select a local profile above to set a preferred name.</p>}
+      {profile ? <PreferredName key={profile.id} value={profile.preferred} update={value => update(profile.id, { preferred: value })} /> : activeId === 'cloud' ? <PreferredName key={`cloud-${accountName}`} value={accountName} update={updateAccountName} /> : <p className="mt-3 rounded-xl bg-paper p-3 text-sm text-muted">Select a local profile above or sign in to set a preferred name.</p>}
     </section>
     <section className={`${surface} p-4 sm:p-5`}>
       <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-extrabold">Uno account</h2><span className={badge}>Optional</span></div>
       <p className="mt-1 break-words text-sm text-muted">{email ? `Signed in as ${email}.` : 'Sign in to use your existing online tracker. Your local profiles stay separate.'}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {email ? <>
-          <button type="button" className={primary} disabled={activeId === 'cloud' || busy} onClick={() => select('cloud')}><Icon name="cloud" size={17} /> {activeId === 'cloud' ? 'Online tracker active' : 'Use online tracker'}</button>
+          <button type="button" className={`${primary} ${activeId === 'cloud' ? 'disabled:cursor-default!' : ''}`} disabled={activeId === 'cloud' || busy} onClick={() => select('cloud')}><Icon name="cloud" size={17} /> {activeId === 'cloud' ? 'Online tracker active' : 'Use online tracker'}</button>
           <button type="button" className={outline} disabled={busy} onClick={logout}>{busy ? 'Signing out…' : 'Sign out'}</button>
         </> : <button type="button" className={outline} disabled={!accountReady} onClick={signIn}><Icon name="lock" size={16} /> {accountReady ? 'Sign in' : 'Checking account…'}</button>}
       </div>
