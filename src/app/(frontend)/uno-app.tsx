@@ -630,7 +630,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     setBusy(true)
     try {
       await saveQueue.current; await post({ action: 'logout' }); setCloudAccount(null); setCloudEntries([]); hydrateInbox(); hydratePrefs()
-      if (workspace === 'cloud') { setEntered(false); go('Home') }
+      setEntered(false); go('Home')
       clearHistory(); notify('You’re signed out.')
     }
     catch (cause) { notify(message(cause)) } finally { setBusy(false) }
