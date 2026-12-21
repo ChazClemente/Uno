@@ -291,7 +291,7 @@ function Auth({ close, done, continueLocally }: { close: () => void; done: (data
   </>
   if (continueLocally) return <main aria-labelledby="uno-login-title" className="grid min-h-dvh place-items-center bg-[#0d1210] px-4 py-6 text-[#f1f6f2] [color-scheme:dark] sm:px-6 sm:py-10 [&_button:focus-visible]:outline-[#afe2bd] [&_input:focus-visible]:outline-[#afe2bd]">
     <div data-uno-stagger className="w-full max-w-[460px]">
-      <header className="mb-4 flex items-center justify-between gap-3 px-1"><Logo /><span className="rounded-full border border-[#35463d] px-3 py-1.5 text-xs font-bold text-[#b9c7bf]">Personal cash tracker</span></header>
+      <header className="mb-4 flex items-center justify-between gap-3 px-1"><Logo /><span className="rounded-full border border-[#35463d] px-3 py-1.5 text-xs font-bold text-[#b9c7bf]">Cash tracker</span></header>
       <div className="overflow-hidden rounded-[26px] border border-[#35463d] bg-[#151d18] shadow-[0_18px_55px_#0004]">
         <div className="relative isolate overflow-hidden border-b border-[#35463d] bg-[#1d3225] px-5 py-6 sm:px-7 sm:py-7">
           <div aria-hidden="true" className="pointer-events-none absolute top-1/2 right-[-48px] -z-10 grid size-44 -translate-y-1/2 place-items-center rounded-full border border-[#4b6f55] text-[#557c60]"><span className="grid size-32 place-items-center rounded-full border border-[#4b6f55]"><Icon name="wallet" size={48} /></span></div>
