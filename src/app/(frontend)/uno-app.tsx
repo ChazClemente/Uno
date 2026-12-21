@@ -38,6 +38,12 @@ const samples = (day: string): Entry[] => [
 const order = (entries: Entry[]) => [...entries].sort((a, b) => b.day.localeCompare(a.day))
 const titleOf = (entry: Entry) => entry.kind === 'expense' ? entry.description : entry.bank || 'ATM withdrawal'
 const labelOf = (entry: Entry) => entry.kind === 'expense' ? entry.category : 'ATM withdrawal'
+// Tinatandaan na nakapasok ka na, para hindi bumalik sa login page pag nag-refresh.
+const enteredKey = 'uno.entered'
+function remember(on: boolean) {
+  try { if (on) window.localStorage.setItem(enteredKey, '1'); else window.localStorage.removeItem(enteredKey) } catch {}
+}
+const screenKey = 'uno.screen'
 const historyTypes = ['All', 'Withdrawals', 'Expenses'] as const
 const toolbarIcon = 'relative grid size-11 shrink-0 place-items-center rounded-full text-mint-ink hover:bg-paper aria-expanded:bg-paper'
 const reminderClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -411,13 +417,19 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     try {
       const data = readWorkspaces(window.localStorage.getItem(storageKey))
       localRef.current = data; setLocal(data)
+      if (window.localStorage.getItem(enteredKey) === '1') setEntered(true)
+      // Ibalik ang huling page na binuksan bago nag-refresh.
+      const saved = JSON.parse(window.sessionStorage.getItem(screenKey) || 'null')
+      if (saved?.view) { setView(saved.view); setSettings(saved.settings ?? null) }
     } catch { notify('Couldn’t read local profiles from this browser.') }
     const scheme=window.matchMedia('(prefers-color-scheme: dark)')
     const updateScheme=()=>setSystemDark(scheme.matches)
     updateScheme(); scheme.addEventListener('change',updateScheme)
     load().then((data) => {
-      if (active && data.account) { setCloudAccount(data.account); setCloudEntries(data.entries); hydratePrefs(data.preferences); hydrateInbox(data.inbox) }
-    }).catch(() => { if (active) notify('Could not check your online account.') })
+      if (active && !data.account && localRef.current.selected === 'cloud') setEntered(false)
+      if (active && data.account) {
+        remember(true); setEntered(true); setCloudAccount(data.account); setCloudEntries(data.entries); hydratePrefs(data.preferences); hydrateInbox(data.inbox) }
+    }).catch(() => { if (active) { if (localRef.current.selected === 'cloud') setEntered(false); notify('Could not check your online account.') } })
       .finally(() => { if (active) setAccountReady(true) })
     return () => { active = false; scheme.removeEventListener('change',updateScheme); window.clearInterval(timer); window.clearTimeout(feedbackTimer.current) }
   }, [initialDay])
@@ -445,6 +457,10 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     document.addEventListener('visibilitychange', sync)
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', sync); document.removeEventListener('visibilitychange', sync) }
   }, [cloudAccount?.email])
+  useEffect(() => {
+    if (!accountReady) return
+    try { window.sessionStorage.setItem(screenKey, JSON.stringify({ view, settings })) } catch {}
+  }, [view, settings, accountReady])
   useEffect(() => {
     if (historyPanel === 'search') searchField.current?.focus()
   }, [historyPanel])
@@ -474,7 +490,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   function continueLocally() {
     const saved = localRef.current
     if (!saved.profiles.some(item => item.id === saved.selected)) chooseWorkspace(saved.profiles[0].id)
-    setEntered(true)
+    setEntered(true); remember(true)
     go('Home')
     window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
   }
@@ -482,7 +498,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     setCloudAccount(data.account); hydratePrefs(data.preferences); hydrateInbox(data.inbox); setCloudEntries(data.entries)
     const next = { ...localRef.current, selected: 'cloud' }
     try { storeLocal(next) } catch { localRef.current = next; setLocal(next) }
-    setEntered(true); clearHistory(); go('Home'); close(); notify('You’re signed in.')
+    setEntered(true); remember(true); clearHistory(); go('Home'); close(); notify('You’re signed in.')
     window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
   }
   function createProfile(name: string) {
@@ -630,7 +646,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     setBusy(true)
     try {
       await saveQueue.current; await post({ action: 'logout' }); setCloudAccount(null); setCloudEntries([]); hydrateInbox(); hydratePrefs()
-      setEntered(false); go('Home')
+      remember(false); setEntered(false); go('Home')
       clearHistory(); notify('You’re signed out.')
     }
     catch (cause) { notify(message(cause)) } finally { setBusy(false) }
@@ -666,7 +682,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     debts:<div className={`${surface} p-5`}><Heading title="Debts and receivables" description="Snapshot of what you owe and are owed."><button className={outline} onClick={()=>openSettings('Wallet details')}>Edit balances</button></Heading><div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold"><span>You owe: {money(prefs.debt,prefs.decimals)}</span><span>You’re owed: {money(prefs.receivable,prefs.decimals)}</span></div></div>,
   }
   return <div data-uno-theme={theme} data-uno-reduced={prefs.reduceMotion} style={{'--uno-accent':prefs.color,'--uno-accent-text':accentText,'--uno-action':prefs.color,'--uno-on-action':accentText} as CSSProperties} className="min-h-dvh bg-paper text-ink">
-    {!entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
+    {!entered && !cloudAccount && !accountReady ? <p role="status" className="grid min-h-screen place-items-center text-sm font-bold text-muted">Loading…</p> : !entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
     {auxiliary ? <header className="sticky top-0 z-20 bg-paper">
       <div className="mx-auto grid min-h-[69px] max-w-[540px] grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1 px-4 sm:px-6">
         <button type="button" aria-label="Go back" onClick={exitAux} className={`${toolbarIcon} border border-line bg-[var(--uno-panel,white)]`}><Icon name="left" /></button>
