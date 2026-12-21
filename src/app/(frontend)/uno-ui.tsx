@@ -76,6 +76,10 @@ export const input = 'h-12 w-full rounded-xl border border-line bg-paper px-3.5 
 export const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--uno-action,#22233c)] px-5 py-2.5 text-sm font-extrabold text-[var(--uno-on-action,white)] hover:brightness-95 disabled:cursor-wait disabled:opacity-70'
 export const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-[var(--uno-panel,white)] px-3.5 py-2 text-sm font-extrabold hover:bg-paper'
 
+export function MotionValue({ children }: { children: string | number }) {
+  return <span key={children} className="inline-block max-w-full motion-safe:animate-uno-value">{children}</span>
+}
+
 export function Dialog({ title, subtitle, close, children, cover }: { title: string; subtitle?: string; close: () => void; children: ReactNode; cover?: ReactNode }) {
   const el = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -119,7 +123,7 @@ export function DatePicker({ label, value, change, max, min = '1900-01-01' }: { 
     <label htmlFor={id} className="mb-1.5 block text-sm font-extrabold">{label}</label>
     <button type="button" ref={trigger} id={id} aria-expanded={open} aria-label={`${label}: ${value ? humanDay(value, { dateStyle: 'medium' }) : 'Choose date'}`} aria-controls={`${id}-calendar`} className={`${input} flex items-center justify-between gap-2 text-left font-bold`}
       onClick={() => { if (!open) setMonth(`${dateToShow.slice(0, 7)}-01`); setOpen(!open) }}><span>{value ? humanDay(value, { dateStyle: 'medium' }) : 'Choose date'}</span><Icon name="cal" size={18} /></button>
-    {open && <div id={`${id}-calendar`} className="mt-2 rounded-xl border border-line bg-[var(--uno-panel,white)] p-2" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); trigger.current?.focus() } }}>
+    {open && <div id={`${id}-calendar`} data-uno-reveal className="mt-2 rounded-xl border border-line bg-[var(--uno-panel,white)] p-2" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); trigger.current?.focus() } }}>
       <div className="mb-1 flex items-center justify-between">
         <button type="button" aria-label="Previous month" disabled={previous.slice(0, 7) < min.slice(0, 7)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-paper disabled:text-gray-400" onClick={() => setMonth(previous)}><Icon name="left" size={17} /></button>
         <div className="flex min-w-0 items-center justify-center gap-1">
@@ -132,7 +136,7 @@ export function DatePicker({ label, value, change, max, min = '1900-01-01' }: { 
         </div>
         <button type="button" aria-label="Next month" disabled={next > max} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-paper disabled:text-gray-400" onClick={() => setMonth(next)}><Icon name="right" size={17} /></button>
       </div>
-      <div className="grid grid-cols-7 text-center">
+      <div key={month} className="grid grid-cols-7 text-center motion-safe:animate-uno-value">
         {['Mo','Tu','We','Th','Fr','Sa','Su'].map((d) => <span className="py-1 text-xs font-extrabold text-muted" key={d}>{d}</span>)}
         {Array.from({ length: offset + new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate() }, (_, index) => {
           if (index < offset) return <span key={index} />

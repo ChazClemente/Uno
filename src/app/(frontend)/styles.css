@@ -10,6 +10,33 @@
   --color-violet-ink: #3e3b89;
   --color-mint-ink: #215f45;
   --color-coral-ink: #a33e32;
+  --ease-uno-out: cubic-bezier(.2, .75, .24, 1);
+  --animate-uno-enter: uno-enter 260ms var(--ease-uno-out) backwards;
+  --animate-uno-value: uno-value 220ms var(--ease-uno-out) backwards;
+  --animate-uno-bar: uno-bar 480ms var(--ease-uno-out) backwards;
+  --animate-uno-meter: uno-meter 480ms var(--ease-uno-out) backwards;
+  --animate-uno-draw: uno-draw 570ms var(--ease-uno-out) backwards;
+  --animate-uno-accent: uno-accent 340ms var(--ease-uno-out) backwards;
+}
+
+@keyframes uno-enter {
+  from { opacity: .45; translate: 0 8px; }
+}
+@keyframes uno-value {
+  from { opacity: .55; translate: 0 3px; }
+}
+@keyframes uno-sheet {
+  from { opacity: .4; translate: 0 20px; }
+}
+@keyframes uno-backdrop {
+  from { opacity: 0; }
+}
+@keyframes uno-bar { from { scale: 1 .03; } }
+@keyframes uno-meter { from { scale: 0 1; } }
+@keyframes uno-draw { from { stroke-dashoffset: 1; } }
+@keyframes uno-accent {
+  0% { opacity: .65; scale: .91; }
+  65% { scale: 1.045; }
 }
 
 @layer base {
@@ -31,10 +58,28 @@
   }
   [data-uno-theme="amoled"] { --color-paper: #000; --uno-panel: #0a0a0a; --color-line: #303331; }
   [data-uno-theme="dark"] :focus-visible, [data-uno-theme="amoled"] :focus-visible { outline-color: #bcb9ff; }
-  [data-uno-reduced="true"] *, [data-uno-reduced="true"] *::before, [data-uno-reduced="true"] *::after {
+  [data-uno-reduced="true"] *, [data-uno-reduced="true"] *::before, [data-uno-reduced="true"] *::after, [data-uno-reduced="true"] dialog::backdrop {
     transition-duration: 0s !important;
-    animation-duration: 0s !important;
+    animation: none !important;
     scroll-behavior: auto !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-uno-reduced] :where(button, summary, input, select, textarea) {
+      transition: background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms, filter 150ms, scale 130ms var(--ease-uno-out);
+    }
+    [data-uno-reduced="false"] :where(button:not(:disabled, [draggable="true"]), summary):active { scale: .98; }
+    [data-uno-reduced] dialog[open] { animation: uno-sheet 280ms var(--ease-uno-out) backwards; }
+    [data-uno-reduced] dialog[open]::backdrop { animation: uno-backdrop 230ms ease-out backwards; }
+    [data-uno-reduced] :where(details[open]) > :not(summary),
+    [data-uno-reduced] :where([role="alert"], [data-uno-reveal]:not([hidden])) {
+      animation: var(--animate-uno-enter);
+    }
+    [data-uno-stagger] > :nth-child(-n+6) { animation: var(--animate-uno-enter); }
+    [data-uno-stagger] > :nth-child(2) { animation-delay: 25ms; }
+    [data-uno-stagger] > :nth-child(3) { animation-delay: 50ms; }
+    [data-uno-stagger] > :nth-child(4) { animation-delay: 75ms; }
+    [data-uno-stagger] > :nth-child(5) { animation-delay: 100ms; }
+    [data-uno-stagger] > :nth-child(6) { animation-delay: 125ms; }
   }
 }
 

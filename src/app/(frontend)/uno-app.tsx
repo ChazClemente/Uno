@@ -6,7 +6,7 @@ import { categories, currencies, humanDay, money, originalMoney, parseEntry, per
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
 import { receiptFields } from '@/lib/uno-tools'
 import { defaultInbox, defaultWorkspaces, inboxItems, newProfile, profileLimit, readWorkspaces, storageKey, type Inbox, type LocalProfile, type LocalWorkspaces } from '@/lib/uno-local'
-import { DatePicker, Dialog, Icon, WalletArt, input, outline, primary, surface, type IconName } from './uno-ui'
+import { DatePicker, Dialog, Icon, MotionValue, WalletArt, input, outline, primary, surface, type IconName } from './uno-ui'
 import { Accounts, Budgets, SpendingSnapshot, MonthlyReport, StreakCard } from './uno-insights'
 import { Settings, type SettingsPage } from './uno-settings'
 import { Notifications, Profiles } from './uno-workspace'
@@ -84,7 +84,7 @@ function Flow({ amount, count, cashIn, decimals }: { amount: number; count: numb
     <span className={`grid size-11 shrink-0 place-items-center rounded-[14px] sm:size-12 ${cashIn ? 'bg-[#e3f4dc] text-[#215f45]' : 'bg-[#fce8e3] text-[#a33e32]'}`}><Icon name={cashIn ? 'downLeft' : 'upRight'} size={23} /></span>
     <div className="min-w-0">
       <p className="text-sm font-bold text-muted">{cashIn ? 'Total withdrawn' : 'Total spent'}</p>
-      <p className={`mt-0.5 break-words text-[clamp(18px,4.9vw,30px)] font-extrabold leading-tight tracking-[-.05em] tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{money(amount,decimals)}</p>
+      <p className={`mt-0.5 break-words text-[clamp(18px,4.9vw,30px)] font-extrabold leading-tight tracking-[-.05em] tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}><MotionValue>{money(amount,decimals)}</MotionValue></p>
     </div>
     <span className="mt-auto text-xs font-bold text-muted sm:ml-auto sm:mt-0 sm:rounded-full sm:bg-paper sm:px-2.5 sm:py-1">{count} {count === 1 ? 'entry' : 'entries'}</span>
   </article>
@@ -92,13 +92,13 @@ function Flow({ amount, count, cashIn, decimals }: { amount: number; count: numb
 
 function Balance({ amount, decimals }: { amount: number; decimals:boolean }) {
   return <section aria-labelledby="balance-title" className="relative isolate overflow-hidden rounded-[27px] border border-[#bfc4fc] bg-[#cfd4ff] px-5 py-6 text-[#22233c] sm:min-h-[212px] sm:px-8 sm:py-7">
-    <div className="pointer-events-none absolute inset-y-0 right-0 z-[-1] hidden w-[42%] sm:block"><WalletArt /></div>
+    <div className="pointer-events-none absolute inset-y-0 right-0 z-[-1] hidden w-[42%] motion-safe:animate-uno-accent sm:block"><WalletArt /></div>
     <div className="max-w-full sm:max-w-[61%]">
       <div className="flex items-center gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-[11px] border border-[#aeb3eb] bg-[#e0e3ff]"><Icon name="wallet" size={18} /></span>
         <h2 id="balance-title" className="text-sm font-extrabold uppercase tracking-[.115em]">Current cash on hand</h2>
       </div>
-      <p className="mt-3 break-words text-[clamp(31px,8.8vw,57px)] font-extrabold leading-[1.08] tracking-[-.07em] tabular-nums">{money(amount,decimals)}</p>
+      <p className="mt-3 break-words text-[clamp(31px,8.8vw,57px)] font-extrabold leading-[1.08] tracking-[-.07em] tabular-nums"><MotionValue>{money(amount,decimals)}</MotionValue></p>
       <p className="mt-3 text-sm font-semibold text-[#393a61]">Total withdrawals minus total expenses</p>
     </div>
   </section>
@@ -110,7 +110,7 @@ function Entries({ rows, currentDay, select, empty, add, grouped }: { rows: Entr
       <span className="grid size-12 place-items-center rounded-2xl bg-[#eeedff] text-violet-ink"><Icon name="wallet" /></span>
       <p className="text-sm font-bold text-muted">{empty}</p>
       {add && <button type="button" onClick={add} className={outline}><Icon name="plus" size={17} /> Add an entry</button>}
-    </div> : <ul className={grouped ? 'space-y-2' : 'divide-y divide-line'}>
+    </div> : <ul data-uno-stagger className={grouped ? 'space-y-2' : 'divide-y divide-line'}>
       {rows.map((entry) => {
         const cashIn = entry.kind === 'withdrawal'
         const style = cashIn ? { tone: 'bg-[#e3f4dc] text-[#215f45]', icon: 'downLeft' as const } : categoryIcons[entry.category ?? 'Misc']
@@ -138,7 +138,7 @@ function HistoryDays({ rows, day, decimals, select }: { rows: Entry[]; day: stri
     if (group) group.push(row)
     else groups.set(row.day, [row])
   }
-  return <div className="space-y-6">{Array.from(groups, ([date, group]) => {
+  return <div data-uno-stagger className="space-y-6">{Array.from(groups, ([date, group]) => {
     const { withdrawal, expense } = totals(group)
     const net = withdrawal - expense
     return <section key={date} aria-labelledby={`history-${date}`}>
@@ -284,12 +284,12 @@ function Auth({ close, done, continueLocally }: { close: () => void; done: (data
     </form>
   </>
   if (continueLocally) return <main aria-labelledby="uno-login-title" className="grid min-h-dvh place-items-center bg-[#0d1210] px-4 py-6 text-[#f1f6f2] [color-scheme:dark] sm:px-6 sm:py-10 [&_button:focus-visible]:outline-[#afe2bd] [&_input:focus-visible]:outline-[#afe2bd]">
-    <div className="w-full max-w-[460px]">
+    <div data-uno-stagger className="w-full max-w-[460px]">
       <header className="mb-4 flex items-center justify-between gap-3 px-1"><Logo /><span className="rounded-full border border-[#35463d] px-3 py-1.5 text-xs font-bold text-[#b9c7bf]">Personal cash tracker</span></header>
       <div className="overflow-hidden rounded-[26px] border border-[#35463d] bg-[#151d18] shadow-[0_18px_55px_#0004]">
         <div className="relative isolate overflow-hidden border-b border-[#35463d] bg-[#1d3225] px-5 py-6 sm:px-7 sm:py-7">
           <div aria-hidden="true" className="pointer-events-none absolute top-1/2 right-[-48px] -z-10 grid size-44 -translate-y-1/2 place-items-center rounded-full border border-[#4b6f55] text-[#557c60]"><span className="grid size-32 place-items-center rounded-full border border-[#4b6f55]"><Icon name="wallet" size={48} /></span></div>
-          <h1 id="uno-login-title" className="text-[clamp(28px,7vw,38px)] leading-tight font-extrabold tracking-[-.045em]">{title}</h1>
+          <h1 id="uno-login-title" className="text-[clamp(28px,7vw,38px)] leading-tight font-extrabold tracking-[-.045em]"><MotionValue>{title}</MotionValue></h1>
           <p className="mt-1 max-w-[26ch] text-sm leading-relaxed text-[#d5e5d9]">{subtitle}</p>
         </div>
         <div className="p-4 sm:p-6">
@@ -344,7 +344,7 @@ function Categories({ rows, spent }: { rows: Entry[]; spent: number }) {
         <span className={`grid size-10 place-items-center rounded-xl ${categoryIcons[category].tone}`}><Icon name={categoryIcons[category].icon} size={18} /></span>
         <div className="min-w-0">
           <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-extrabold"><span>{category}</span><span>{money(cents)} <span className="ml-1 font-semibold text-muted">· {percentage}%</span></span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#eeedf5]"><div className="h-full rounded-full bg-[#7770c7]" style={{ width: `${percentage}%` }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#eeedf5]"><div className="h-full origin-left rounded-full bg-[#7770c7] motion-safe:animate-uno-meter motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-uno-out" style={{ width: `${percentage}%` }} /></div>
         </div>
       </li>
     })}</ul>
@@ -637,7 +637,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <button type="button" className="inline-flex min-h-11 items-center rounded-xl" aria-label="Uno home" onClick={() => go('Home')}><Logo compact={currentStreak !== null} /></button>
           {currentStreak !== null && <button type="button" aria-label={`Logging streak: ${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`} aria-haspopup="dialog" onClick={() => setModal({ kind: 'streak' })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-[var(--uno-panel,white)] px-2.5 text-sm font-extrabold tabular-nums hover:bg-paper">
-            <span className="text-coral-ink"><Icon name="flame" size={17} /></span>{currentStreak}
+            <span key={currentStreak} className="text-coral-ink motion-safe:animate-uno-accent"><Icon name="flame" size={17} /></span><MotionValue>{currentStreak}</MotionValue>
           </button>}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
@@ -654,16 +654,16 @@ export default function Uno({ initialDay }: { initialDay: string }) {
             <button type="button" aria-label="Settings" title="Settings" className={toolbarIcon} onClick={()=>openSettings()}><Icon name="settings" size={21}/></button>
           </div>}
         </div>
-        {view === 'History' && <div id="history-filters" hidden={historyPanel !== 'filters'} className="absolute top-full right-4 w-60 max-w-[calc(100%-2rem)] rounded-[24px] border border-line bg-[var(--uno-panel,white)] p-2 shadow-xl sm:right-7" onKeyDown={e=>{if(e.key==='Escape'){setHistoryPanel(null);filterToggle.current?.focus()}}}>
+        {view === 'History' && <div id="history-filters" data-uno-reveal hidden={historyPanel !== 'filters'} className="absolute top-full right-4 w-60 max-w-[calc(100%-2rem)] rounded-[24px] border border-line bg-[var(--uno-panel,white)] p-2 shadow-xl sm:right-7" onKeyDown={e=>{if(e.key==='Escape'){setHistoryPanel(null);filterToggle.current?.focus()}}}>
           <p className="px-3 pt-2 pb-1 text-sm font-bold text-muted">Transaction type</p>
           {historyTypes.map(item => <button type="button" key={item} aria-pressed={item === filter} onClick={() => { setFilter(item); setHistoryPanel(null); filterToggle.current?.focus() }} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm font-extrabold hover:bg-paper aria-pressed:bg-paper">{item}{item === filter && <Icon name="check" size={17} />}</button>)}
         </div>}
-        {view === 'History' && <div id="history-search" hidden={historyPanel !== 'search'} className="absolute top-full right-4 left-4 ml-auto max-w-md rounded-[22px] border border-line bg-[var(--uno-panel,white)] p-2 shadow-xl sm:right-7" onKeyDown={e=>{if(e.key==='Escape'){setHistoryPanel(null);searchToggle.current?.focus()}}}>
+        {view === 'History' && <div id="history-search" data-uno-reveal hidden={historyPanel !== 'search'} className="absolute top-full right-4 left-4 ml-auto max-w-md rounded-[22px] border border-line bg-[var(--uno-panel,white)] p-2 shadow-xl sm:right-7" onKeyDown={e=>{if(e.key==='Escape'){setHistoryPanel(null);searchToggle.current?.focus()}}}>
           <div className="flex items-center gap-2 px-2"><Icon name="search" size={18} /><input ref={searchField} aria-label="Search history" placeholder="Search transactions" type="search" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} className="h-11 min-w-0 flex-1 rounded-xl bg-paper px-3 text-sm placeholder:text-muted" /><button type="button" aria-label="Close search" onClick={()=>{setHistoryPanel(null);searchToggle.current?.focus()}} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-paper"><Icon name="close" size={17}/></button></div>
         </div>}
       </div>
     </header>}
-    <main className={auxiliary ? 'mx-auto max-w-[540px] px-4 pt-6 pb-12 sm:px-6' : `mx-auto ${prefs.landscape?'max-w-[1088px]':'max-w-[740px]'} px-4 pt-6 pb-32 sm:px-7 sm:pt-8`}>
+    <main key={view} data-uno-stagger className={auxiliary ? 'mx-auto max-w-[540px] px-4 pt-6 pb-12 sm:px-6' : `mx-auto ${prefs.landscape?'max-w-[1088px]':'max-w-[740px]'} px-4 pt-6 pb-32 sm:px-7 sm:pt-8`}>
       {!auxiliary && <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-1.5 text-xs font-extrabold tracking-[.17em] text-violet-ink uppercase">Personal cash tracker</p>
@@ -700,7 +700,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       <div className="relative mx-auto grid max-w-[520px] grid-cols-5 items-center py-1.5">
         {navigation.map(({ title: label, icon }, index) => <button key={label} type="button" aria-current={view === label ? 'page' : undefined} onClick={() => label === 'Profile' ? openAux(label) : go(label)}
           className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-[13px] px-0.5 text-sm font-extrabold tracking-tight ${index >= 2 ? index === 2 ? 'col-start-4' : 'col-start-5' : ''} ${view === label ? 'text-ink' : 'text-muted hover:bg-paper'}`}>
-          <span className={`grid h-7 w-10 place-items-center rounded-lg ${view === label ? 'bg-[var(--uno-accent)] text-[var(--uno-accent-text)]' : ''}`}><Icon name={icon} size={18} /></span>{label}
+          <span className={`grid h-7 w-10 place-items-center rounded-lg motion-safe:transition-colors ${view === label ? 'bg-[var(--uno-accent)] text-[var(--uno-accent-text)] motion-safe:animate-uno-accent' : ''}`}><Icon name={icon} size={18} /></span>{label}
         </button>)}
         <div className="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center">
           <button aria-label="Add entry" aria-haspopup="dialog" type="button" onClick={()=>view === 'Home' && enabledShortcuts.length ? setModal({ kind: 'quick' }) : add()} className="pointer-events-auto grid size-[54px] -translate-y-2 place-items-center rounded-[17px] border-[3px] border-[var(--uno-panel,white)] bg-[var(--uno-accent)] text-[var(--uno-accent-text)] shadow-[0_4px_9px_#27264b42] hover:brightness-95 sm:size-[60px] sm:-translate-y-2.5"><Icon name="plus" size={27} /></button>
@@ -711,7 +711,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     {modal?.kind === 'auth' && <Auth close={close} done={signedIn} />}
     {modal?.kind === 'streak' && <Dialog title="Logging streak" subtitle="Record at least one transaction each day to keep your streak going." close={close}><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></Dialog>}
     {modal?.kind === 'quick' && <Dialog title="Quick actions" close={close}>
-      <div className="grid gap-2">
+      <div data-uno-stagger className="grid gap-2">
         {enabledShortcuts.map(({key})=><button type="button" key={key} className={`${outline} justify-start!`} onClick={()=>{close();shortcutsActions[key]()}}><Icon name={shortcutIcons[key]} size={17}/>{shortcuts[key]}</button>)}
         {!enabledShortcuts.some(({key})=>key === 'expense' || key === 'withdrawal') && <button type="button" className={`${outline} justify-start!`} onClick={()=>add()}><Icon name="plus" size={17}/> New entry</button>}
       </div>
@@ -726,6 +726,6 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     </Dialog>}
     {modal?.kind === 'delete' && <ConfirmDelete entry={modal.entry} close={close} remove={() => remove(modal.entry.id)} />}
     </>}
-    {feedback && <div role="status" className="fixed inset-x-3 bottom-[88px] z-30 mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[var(--uno-action)] px-4 py-3 text-sm font-bold text-[var(--uno-on-action)] shadow-md sm:bottom-[108px]">{feedback}</div>}
+    {feedback && <div key={feedback} role="status" data-uno-reveal className="fixed inset-x-3 bottom-[88px] z-30 mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[var(--uno-action)] px-4 py-3 text-sm font-bold text-[var(--uno-on-action)] shadow-md sm:bottom-[108px]">{feedback}</div>}
   </div>
 }

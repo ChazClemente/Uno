@@ -12,19 +12,19 @@ export function Profiles({ profiles, activeId, email, busy, accountReady, select
 }) {
   const profile = profiles.find(item => item.id === activeId)
   const [name, setName] = useState('')
-  return <div className="space-y-4">
+  return <div data-uno-stagger className="space-y-4">
     <section className={`${surface} space-y-4 p-4 sm:p-5`}>
       <div>
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-extrabold">Local profiles</h2><span className={badge}>{profiles.length}/{profileLimit}</span></div>
         <p className="mt-1 text-sm text-muted">Each profile has its own transactions and settings in this browser. No sign-in needed.</p>
       </div>
       {profile && <Rename key={profile.id} profile={profile} update={value => update(profile.id, { name: value })} />}
-      <ul className="space-y-2">
+      <ul data-uno-stagger className="space-y-2">
         {profiles.map(item => {
           const isCurrent = item.id === activeId
           return <li key={item.id}><button type="button" aria-pressed={isCurrent} onClick={() => select(item.id)} className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-[19px] border bg-paper px-3.5 py-2.5 text-left hover:brightness-110 ${isCurrent ? 'border-mint-ink' : 'border-line'}`}>
             <span className="min-w-0"><span className="block break-words text-[15px] font-extrabold">{item.name}</span><span className="mt-0.5 block text-sm text-muted">{isCurrent ? 'Active in this browser' : 'Local profile'}</span></span>
-            {isCurrent ? <span className={badge}>Current</span> : <Icon name="right" size={17} />}
+            {isCurrent ? <span className={`${badge} motion-safe:animate-uno-accent`}>Current</span> : <Icon name="right" size={17} />}
           </button></li>
         })}
       </ul>
@@ -57,7 +57,7 @@ function Rename({ profile, update }: { profile: LocalProfile; update: (name: str
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(profile.name)
   return <div className="rounded-[19px] border border-line bg-paper p-3.5">
-    {editing ? <form className="space-y-2" onSubmit={event => { event.preventDefault(); if (name.trim()) { update(name.trim()); setEditing(false); requestAnimationFrame(() => document.getElementById('uno-edit-profile')?.focus()) } }}>
+    {editing ? <form data-uno-reveal className="space-y-2" onSubmit={event => { event.preventDefault(); if (name.trim()) { update(name.trim()); setEditing(false); requestAnimationFrame(() => document.getElementById('uno-edit-profile')?.focus()) } }}>
       <label htmlFor="uno-rename" className="text-sm font-bold text-muted">Active profile name</label>
       <div className="flex flex-wrap gap-2"><input id="uno-rename" autoFocus required maxLength={40} className={`${input} min-w-[120px] flex-1`} value={name} onChange={event => setName(event.target.value)} /><button className={primary} disabled={!name.trim()}>Save</button><button type="button" className={outline} onClick={() => { setEditing(false); requestAnimationFrame(() => document.getElementById('uno-edit-profile')?.focus()) }}>Cancel</button></div>
     </form> : <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-sm text-muted">Active profile name</p><p className="break-words font-extrabold">{profile.name}</p></div><button type="button" id="uno-edit-profile" className={outline} aria-label="Edit active profile name" onClick={() => { setName(profile.name); setEditing(true) }}><Icon name="edit" size={16} /> Edit</button></div>}
@@ -87,11 +87,11 @@ export function Notifications({ inbox, items, sample, change }: { inbox: Inbox; 
     </div>
     {tab === 'Notifications' ? <>
       <div className="flex min-h-11 items-center justify-between gap-3"><p aria-live="polite" className="text-sm text-muted">{sample ? 'Sample inbox' : `${items.length} ${items.length === 1 ? 'notification' : 'notifications'}`}</p>{!!items.length && <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-line bg-[var(--uno-panel,white)] px-3 text-sm font-extrabold text-coral-ink hover:bg-paper" onClick={() => change({ dismissed: [...new Set([...inbox.dismissed, ...items.map(item => item.id)])].slice(-200) })}><Icon name="close" size={17} /> Clear all</button>}</div>
-      {items.length ? <ul className="space-y-3">{items.map(item => <li key={item.id} className={`${surface} flex items-start gap-3 p-4`}>
+      {items.length ? <ul data-uno-stagger className="space-y-3">{items.map(item => <li key={item.id} className={`${surface} flex items-start gap-3 p-4`}>
         <span className={`grid size-11 place-items-center ${badge}`}><Icon name={item.icon} size={20} /></span>
         <div className="min-w-0"><p className="text-sm font-bold text-muted">{item.label} · {humanDay(item.day)}</p><h2 className="mt-0.5 break-words text-[16px] font-extrabold">{item.title}</h2><p className="mt-1 break-words text-sm text-muted">{item.body}</p></div>
-      </li>)}</ul> : <div className={`${surface} px-4 py-8 text-center`}><span className="inline-flex text-mint-ink"><Icon name="bell" /></span><h2 className="mt-2 text-lg font-extrabold">{inbox.enabled ? 'You’re all caught up' : 'Notifications are off'}</h2><p className="mt-1 text-sm text-muted">{inbox.enabled ? 'New reminders and updates will appear here.' : 'Turn them back on in the Settings tab.'}</p></div>}
-    </> : <section aria-label="Notification settings" className="space-y-3">
+      </li>)}</ul> : <div data-uno-reveal className={`${surface} px-4 py-8 text-center`}><span className="inline-flex text-mint-ink"><Icon name="bell" /></span><h2 className="mt-2 text-lg font-extrabold">{inbox.enabled ? 'You’re all caught up' : 'Notifications are off'}</h2><p className="mt-1 text-sm text-muted">{inbox.enabled ? 'New reminders and updates will appear here.' : 'Turn them back on in the Settings tab.'}</p></div>}
+    </> : <section data-uno-stagger aria-label="Notification settings" className="space-y-3">
       <div className={`${surface} space-y-3 p-4`}>
         <NoticeSwitch title="Notifications" description="Show reminders and activity updates inside Uno." checked={inbox.enabled} change={enabled => change({ enabled })} />
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[17px] bg-paper p-3">

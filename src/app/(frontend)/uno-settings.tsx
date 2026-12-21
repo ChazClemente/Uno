@@ -122,7 +122,7 @@ export function Settings({ prefs, set, day, entries, sample, localProfile, page,
         <span className="rounded-full border border-line bg-[var(--uno-panel,white)] px-3 py-1.5 text-xs font-bold text-muted">{sample ? 'Sample mode' : localProfile ? 'Local profile' : 'Personal account'}</span>
       </div>
     </header>
-    <main className="mx-auto max-w-[864px] px-4 pt-4 sm:px-7 sm:pt-7">
+    <main key={page} data-uno-stagger className="mx-auto max-w-[864px] px-4 pt-4 sm:px-7 sm:pt-7">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div><h1 tabIndex={-1} ref={heading} className="text-[clamp(32px,8vw,45px)] leading-tight font-extrabold tracking-[-.055em] focus-visible:outline-none">{query ? 'Search results' : page}</h1><p className="mt-1 text-sm font-medium text-muted">{page==='Settings' ? 'Appearance, preferences, and your data.' : 'Fine-tune how Uno works for you.'}</p></div>
         {saveStatus && <span role="status" className="text-sm font-bold text-muted">{saveStatus}</span>}
