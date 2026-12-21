@@ -23,7 +23,7 @@ export const defaultWorkspaces: LocalWorkspaces = { selected: null, profiles: [n
 
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 const text = (value: unknown) => typeof value === 'string' ? value.trim().slice(0, 40) : ''
-function normalizeInbox(value: unknown): Inbox {
+export function normalizeInbox(value: unknown): Inbox {
   const row = record(value), options = record(row.options)
   return {
     enabled: row.enabled !== false,

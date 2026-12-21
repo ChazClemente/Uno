@@ -25,7 +25,7 @@ const navigation = [
 type Screen = typeof navigation[number]['title'] | 'Budgets' | 'Accounts' | 'Notifications'
 type Account = { email: string }
 type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' }
-type Loaded = { account: Account | null; entries: Entry[]; preferences?: Preferences }
+type Loaded = { account: Account | null; entries: Entry[]; preferences?: Preferences; inbox?: Inbox }
 
 const samples = (day: string): Entry[] => [
   { id: 's1', kind: 'expense', cents: 18500, day, category: 'Food', description: 'Coffee & pandesal', bank: '', notes: '' },
@@ -381,6 +381,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const [systemDark,setSystemDark] = useState(false)
   const [saveStatus,setSaveStatus] = useState('')
   const saveQueue=useRef(Promise.resolve())
+  const cloudInboxRef=useRef(defaultInbox)
   const saveRevision=useRef(0)
   const settingsOrigin=useRef<HTMLElement|null>(null)
   const feedbackTimer = useRef<number | undefined>(undefined)
@@ -410,7 +411,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     const updateScheme=()=>setSystemDark(scheme.matches)
     updateScheme(); scheme.addEventListener('change',updateScheme)
     load().then((data) => {
-      if (active && data.account) { setCloudAccount(data.account); setCloudEntries(data.entries); hydratePrefs(data.preferences) }
+      if (active && data.account) { setCloudAccount(data.account); setCloudEntries(data.entries); hydratePrefs(data.preferences); hydrateInbox(data.inbox) }
     }).catch(() => { if (active) notify('Could not check your online account.') })
       .finally(() => { if (active) setAccountReady(true) })
     return () => { active = false; scheme.removeEventListener('change',updateScheme); window.clearInterval(timer); window.clearTimeout(feedbackTimer.current) }
@@ -421,6 +422,9 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   function hydratePrefs(value?: Preferences) {
     const next=normalizePreferences(value)
     cloudPrefsRef.current=next;setCloudPrefs(next);setSaveStatus('')
+  }
+  function hydrateInbox(value: Inbox = defaultInbox) {
+    cloudInboxRef.current=value;setCloudInbox(value)
   }
   function storeLocal(next: LocalWorkspaces) {
     try { window.localStorage.setItem(storageKey, JSON.stringify(next)) }
@@ -446,7 +450,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
   }
   function signedIn(data: Loaded & { account: Account }) {
-    setCloudAccount(data.account); hydratePrefs(data.preferences); setCloudEntries(data.entries)
+    setCloudAccount(data.account); hydratePrefs(data.preferences); hydrateInbox(data.inbox); setCloudEntries(data.entries)
     const next = { ...localRef.current, selected: 'cloud' }
     try { storeLocal(next) } catch { localRef.current = next; setLocal(next) }
     setEntered(true); clearHistory(); go('Home'); close(); notify('You’re signed in.')
@@ -464,7 +468,14 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   function updateInbox(patch: Partial<Inbox>) {
     try {
       if (profile) patchLocal(profile.id, item => ({ inbox: { ...item.inbox, ...patch } }))
-      else if (account) setCloudInbox(current => ({ ...current, ...patch }))
+      else if (account) {
+        const next = { ...cloudInboxRef.current, ...patch }
+        hydrateInbox(next)
+        saveQueue.current = saveQueue.current.then(async () => {
+          try { await post({ action: 'inbox', inbox: next }) }
+          catch { notify('Couldn’t save your notification settings. Try again.') }
+        })
+      }
       else storeLocal({ ...localRef.current, sampleInbox: { ...localRef.current.sampleInbox, ...patch } })
     } catch (error) { notify(message(error)) }
   }
@@ -589,7 +600,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   async function logout() {
     setBusy(true)
     try {
-      await saveQueue.current; await post({ action: 'logout' }); setCloudAccount(null); setCloudEntries([]); setCloudInbox(defaultInbox); hydratePrefs()
+      await saveQueue.current; await post({ action: 'logout' }); setCloudAccount(null); setCloudEntries([]); hydrateInbox(); hydratePrefs()
       if (workspace === 'cloud') { setEntered(false); go('Home') }
       clearHistory(); notify('You’re signed out.')
     }

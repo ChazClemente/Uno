@@ -157,7 +157,7 @@ export function Settings({ prefs, set, day, entries, sample, localProfile, page,
           <div id="files" className="scroll-mt-24 space-y-5">
             <Group label="Statements"><Expand icon="bill" label="Generate Statement PDF" note="Current calendar month"><p className="mb-3 text-sm text-muted">Download withdrawals, expenses, net cash flow and cash on hand for {humanDay(day,{month:'long',year:'numeric'})}.</p><button className={accent} onClick={()=>statementPdf(entries,day,sample)}><Icon name="download" size={17} /> Download PDF</button></Expand></Group>
             <Group label="Backup & Data">
-              <div className="px-4 py-3"><Toggle label="Cloud Sync" note="Supabase placeholder · not connected" checked={false} change={()=>{}} disabled /></div>
+              <div className="px-4 py-3"><Toggle label="Cloud Sync" note={sample || localProfile ? 'Sign in to sync with Supabase' : 'Connected to Supabase'} checked={!sample && !localProfile} change={()=>{}} disabled /></div>
               <div className="border-y border-line"><Row icon="downLeft" title="Import from other apps" note="Bring in a transaction CSV" action={()=>nav('Import')} /></div>
               <Expand icon="download" label="Manage local backup" note="Export or restore JSON and CSV">
                 <div className="mb-4 flex flex-wrap gap-2">
