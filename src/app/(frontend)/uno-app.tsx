@@ -53,11 +53,17 @@ function Logo({ compact = false }: { compact?: boolean }) {
   </span>
 }
 
+// Binibilang ang mga pagsusulat para hindi matabunan ng lumang sync ang bagong pagbabago.
+let writes = 0
+let pending = 0
 async function post<T>(data: object): Promise<T> {
-  const response = await fetch('/api/uno', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Uno-Request': '1' }, body: JSON.stringify(data) })
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error || 'Something went wrong. Please try again.')
-  return result
+  writes++; pending++
+  try {
+    const response = await fetch('/api/uno', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Uno-Request': '1' }, body: JSON.stringify(data) })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || 'Something went wrong. Please try again.')
+    return result
+  } finally { pending-- }
 }
 async function load(): Promise<Loaded> {
   const response = await fetch('/api/uno', { cache: 'no-store' })
@@ -415,6 +421,30 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       .finally(() => { if (active) setAccountReady(true) })
     return () => { active = false; scheme.removeEventListener('change',updateScheme); window.clearInterval(timer); window.clearTimeout(feedbackTimer.current) }
   }, [initialDay])
+  // Live sync: bawat 5 segundo habang nakabukas ang app, at pagbalik mo sa tab.
+  useEffect(() => {
+    if (!cloudAccount) return
+    let active = true, running = false
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+    async function sync() {
+      if (running || pending || document.visibilityState !== 'visible') return
+      running = true
+      const before = writes
+      try {
+        const data = await load()
+        if (!active || pending || writes !== before || !data.account) return
+        setCloudEntries(current => same(current, data.entries) ? current : data.entries)
+        const nextPrefs = normalizePreferences(data.preferences)
+        if (!same(cloudPrefsRef.current, nextPrefs)) hydratePrefs(nextPrefs)
+        if (data.inbox && !same(cloudInboxRef.current, data.inbox)) hydrateInbox(data.inbox)
+      } catch { /* susubukan ulit sa susunod */ }
+      finally { running = false }
+    }
+    const timer = window.setInterval(sync, 5000)
+    window.addEventListener('focus', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', sync); document.removeEventListener('visibilitychange', sync) }
+  }, [cloudAccount?.email])
   useEffect(() => {
     if (historyPanel === 'search') searchField.current?.focus()
   }, [historyPanel])
