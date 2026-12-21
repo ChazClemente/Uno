@@ -46,10 +46,8 @@ export function Profiles({ profiles, activeId, email, busy, accountReady, select
           <button type="button" className={primary} disabled={activeId === 'cloud' || busy} onClick={() => select('cloud')}><Icon name="cloud" size={17} /> {activeId === 'cloud' ? 'Online tracker active' : 'Use online tracker'}</button>
           <button type="button" className={outline} disabled={busy} onClick={logout}>{busy ? 'Signing out…' : 'Sign out'}</button>
         </> : <button type="button" className={outline} disabled={!accountReady} onClick={signIn}><Icon name="lock" size={16} /> {accountReady ? 'Sign in' : 'Checking account…'}</button>}
-        {activeId !== 'sample' && <button type="button" className={outline} onClick={() => select('sample')}>Try sample data</button>}
       </div>
     </section>
-    <button type="button" onClick={wallet} className={outline}><Icon name="wallet" size={17} /> Wallet accounts</button>
   </div>
 }
 

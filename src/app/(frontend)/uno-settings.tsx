@@ -148,11 +148,7 @@ export function Settings({ prefs, set, day, entries, sample, localProfile, page,
               </div>
               <div className="border-t border-line"><Row icon="wallet" title="Currency" note="Base currency for all totals" value="PHP · ₱" /></div>
             </Group>
-            <div id="about" className="scroll-mt-24"><Group label="About">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">{brand}<span className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-extrabold text-muted">v1.0.0</span><p className="w-full text-sm text-muted">Your personal expense &amp; ATM withdrawal companion</p></div>
-              <div className="border-t border-line"><Row title="Check for updates" icon="history" action={()=>{setUpdate('Checking…'); void fetch('/uno-version.json',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();setUpdate(data.version==='1.0.0'?'You’re on the latest available version (v1.0.0).':`Available version: v${String(data.version)}. Reload Uno to update.`)}).catch(()=>setUpdate('Could not check for updates. Try again later.'))}} /></div>
-              {update && <p role="status" className="px-4 pb-4 text-sm text-muted">{update}</p>}
-            </Group></div>
+  
           </div>
           <div id="files" className="scroll-mt-24 space-y-5">
             <Group label="Statements"><Expand icon="bill" label="Generate Statement PDF" note="Current calendar month"><p className="mb-3 text-sm text-muted">Download withdrawals, expenses, net cash flow and cash on hand for {humanDay(day,{month:'long',year:'numeric'})}.</p><button className={accent} onClick={()=>statementPdf(entries,day,sample)}><Icon name="download" size={17} /> Download PDF</button></Expand></Group>
@@ -167,6 +163,11 @@ export function Settings({ prefs, set, day, entries, sample, localProfile, page,
               </Expand>
             </Group>
             <Group label="Planning"><Row icon="wallet" title="Wallet details" note="Set up planned payments, debts and a savings goal" action={()=>nav('Wallet details')} /></Group>
+            <div id="about" className="scroll-mt-24"><Group label="About">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">{brand}<span className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-extrabold text-muted">v1.0.0</span><p className="w-full text-sm text-muted">Your personal expense &amp; ATM withdrawal companion</p></div>
+              <div className="border-t border-line"><Row title="Check for updates" icon="history" action={()=>{setUpdate('Checking…'); void fetch('/uno-version.json',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();setUpdate(data.version==='1.0.0'?'You’re on the latest available version (v1.0.0).':`Available version: v${String(data.version)}. Reload Uno to update.`)}).catch(()=>setUpdate('Could not check for updates. Try again later.'))}} /></div>
+              {update && <p role="status" className="px-4 pb-4 text-sm text-muted">{update}</p>}
+            </Group></div>
           </div>
         </div>
       </> : page==='Home' ? <div className="grid items-start gap-5 md:grid-cols-2">

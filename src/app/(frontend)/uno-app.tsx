@@ -267,7 +267,7 @@ function Auth({ close, done, continueLocally }: { close: () => void; done: (data
       {(['login', 'signup'] as const).map((option) => <button type="button" disabled={busy} key={option} aria-pressed={mode === option} onClick={() => { setMode(option); setError(''); setShow(false) }} className={`min-h-11 rounded-full text-sm font-extrabold ${option === mode ? 'bg-[#2d4737] text-[#c9f4d5]' : 'text-[#b9c7bf] hover:bg-[#243229]'}`}>{option === 'login' ? 'Log in' : 'Sign up'}</button>)}
     </div>
     <form method="post" onSubmit={submit} className="space-y-4" aria-busy={busy}>
-      <label className="block text-sm font-extrabold">Email<input name="email" type="email" required autoComplete="username" autoCapitalize="none" className={authInput} placeholder="you@example.com" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+      <label className="block text-sm font-extrabold">Email<input name="email" type="email" required autoComplete="username" autoCapitalize="none" className={authInput} placeholder="clemente@gmail.com" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <div>
         <label htmlFor="uno-password" className="block text-sm font-extrabold">Password</label>
         <div className="relative mt-1.5">
@@ -296,7 +296,6 @@ function Auth({ close, done, continueLocally }: { close: () => void; done: (data
           {fields}
           <div className="mt-5 border-t border-[#35463d] pt-4 text-center">
             <button type="button" disabled={busy} onClick={continueLocally} className="min-h-11 w-full rounded-full border border-[#46554d] px-3.5 text-sm font-extrabold text-[#cfebd7] hover:bg-[#213329]">Continue locally</button>
-            <p className="mt-2 text-sm text-[#b9c7bf]">No account needed. Local profiles stay in this browser.</p>
           </div>
         </div>
       </div>
