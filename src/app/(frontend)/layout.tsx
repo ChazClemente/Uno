@@ -13,7 +13,7 @@ const title = makeSiteSettings.title ?? defaultTitle
 const description =
   makeSiteSettings.description ??
   "A little clarity for your everyday cash. Track ATM withdrawals and expenses in Philippine pesos."
-const favicon = makeSiteSettings.icons?.icon ?? "/uno.jpg"
+const favicon = makeSiteSettings.icons?.icon ?? "/uno-icon.png"
 const socialImage = makeSiteSettings.openGraph?.image
 const googleAnalyticsId = sanitizeHtmlAttribute(
   makeSiteSettings.analytics?.googleAnalyticsId,
