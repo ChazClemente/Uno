@@ -1,0 +1,10 @@
+{
+  "description": "A little clarity for your everyday cash. Track ATM withdrawals and expenses in Philippine pesos.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

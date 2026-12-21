@@ -1,0 +1,61 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --color-paper: #f8f8f3;
+  --color-ink: #22233c;
+  --color-muted: #56596e;
+  --color-line: #e8e7eb;
+  --color-violet-ink: #3e3b89;
+  --color-mint-ink: #215f45;
+  --color-coral-ink: #a33e32;
+}
+
+@layer base {
+  html { scrollbar-gutter: stable; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid #534bc0; outline-offset: 3px; }
+  [data-uno-theme="dark"], [data-uno-theme="amoled"] {
+    color-scheme: dark;
+    --color-paper: #0d1210;
+    --color-ink: #f0f4f3;
+    --color-muted: #b2bfbd;
+    --color-line: #35413b;
+    --color-violet-ink: #bcb9ff;
+    --color-mint-ink: #8de7b6;
+    --color-coral-ink: #ffad9b;
+    --uno-panel: #171f1b;
+    --uno-action: #b6edce;
+    --uno-on-action: #10251a;
+  }
+  [data-uno-theme="amoled"] { --color-paper: #000; --uno-panel: #0a0a0a; --color-line: #303331; }
+  [data-uno-theme="dark"] :focus-visible, [data-uno-theme="amoled"] :focus-visible { outline-color: #bcb9ff; }
+  [data-uno-reduced="true"] *, [data-uno-reduced="true"] *::before, [data-uno-reduced="true"] *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.figma-custom-code-fragment {
+  display: contents;
+}
+
+.figma-bypass-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2147483647;
+  transform: translateY(-150%);
+  border-radius: 6px;
+  background: #111827;
+  color: #fff;
+  padding: 8px 12px;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.figma-bypass-link:focus {
+  transform: translateY(0);
+}
