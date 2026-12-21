@@ -44,7 +44,7 @@ export function Profiles({ profiles, activeId, email, busy, accountReady, select
       <p className="mt-1 break-words text-sm text-muted">{email ? `Signed in as ${email}.` : 'Sign in to use your existing online tracker. Your local profiles stay separate.'}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {email ? <>
-          <button type="button" className={`${primary} ${activeId === 'cloud' ? 'disabled:cursor-default!' : ''}`} disabled={activeId === 'cloud' || busy} onClick={() => select('cloud')}><Icon name="cloud" size={17} /> {activeId === 'cloud' ? 'Online tracker active' : 'Use online tracker'}</button>
+          <button type="button"className={`${primary} ${activeId === 'cloud' ? 'disabled:cursor-default!' : ''}`} disabled={activeId === 'cloud' || busy} onClick={() => select('cloud')}><Icon name="cloud" size={17} /> {activeId === 'cloud' ? 'Online tracker active' : 'Use online tracker'}</button>
           <button type="button" className={outline} disabled={busy} onClick={logout}>{busy ? 'Signing out…' : 'Sign out'}</button>
         </> : <button type="button" className={outline} disabled={!accountReady} onClick={signIn}><Icon name="lock" size={16} /> {accountReady ? 'Sign in' : 'Checking account…'}</button>}
       </div>
