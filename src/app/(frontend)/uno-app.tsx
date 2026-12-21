@@ -706,7 +706,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     <main key={view} data-uno-stagger className={auxiliary ? 'mx-auto max-w-[540px] px-4 pt-6 pb-12 sm:px-6' : `mx-auto ${prefs.landscape?'max-w-[1088px]':'max-w-[740px]'} px-4 pt-6 pb-32 sm:px-7 sm:pt-8`}>
       {!auxiliary && <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mb-1.5 text-xs font-extrabold tracking-[.17em] text-violet-ink uppercase">Personal cash tracker</p>
+          <p className="mb-1.5 text-xs font-extrabold tracking-[.17em] text-violet-ink uppercase">Cash tracker</p>
           <h1 ref={heading} tabIndex={-1} className="text-[clamp(31px,6.5vw,47px)] font-extrabold leading-[1.08] tracking-[-.065em] [overflow-wrap:anywhere] focus-visible:outline-none">{title[view]}</h1>
           <p className="mt-2 text-sm font-semibold text-muted sm:text-[15px]">{subtitle[view]}</p>
         </div>

@@ -8,7 +8,7 @@ import {
 } from "@/lib/make-site-settings"
 import "./styles.css"
 
-const defaultTitle = "uno — Personal Cash Tracker"
+const defaultTitle = "uno — Cash Tracker"
 const title = makeSiteSettings.title ?? defaultTitle
 const description =
   makeSiteSettings.description ??
