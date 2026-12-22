@@ -1,11 +1,12 @@
 import React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import Script from "next/script"
 import { BodyCustomCode, renderHeadCustomCode } from "@/lib/make-custom-code"
 import {
   makeSiteSettings,
   sanitizeHtmlAttribute,
 } from "@/lib/make-site-settings"
+import { RegisterServiceWorker } from "./register-sw"
 import "./styles.css"
 
 const defaultTitle = "uno — Cash Tracker"
@@ -29,7 +30,12 @@ export const metadata: Metadata = {
     makeSiteSettings.robots?.index === false
       ? { follow: false, index: false }
       : undefined,
-  icons: favicon ? { icon: favicon } : undefined,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Uno", statusBarStyle: "default" },
+  icons: {
+    ...(favicon ? { icon: favicon } : {}),
+    apple: "/icons/apple-touch-icon.png",
+  },
   openGraph: {
     title,
     description,
@@ -42,6 +48,8 @@ export const metadata: Metadata = {
       }
     : undefined,
 }
+
+export const viewport: Viewport = { themeColor: "#0d1210" }
 
 export default function RootLayout({
   children,
@@ -84,6 +92,7 @@ gtag('config', ${JSON.stringify(googleAnalyticsId)});
             </Script>
           </>
         )}
+        <RegisterServiceWorker />
         <BodyCustomCode html={customScripts?.bodyEnd} />
       </body>
     </html>
