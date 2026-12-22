@@ -45,7 +45,7 @@ function FileImport({ restore, onImport }: { restore?: boolean; onImport: (entri
   const [status,setStatus]=useState('')
   const [busy,setBusy]=useState(false)
   return <div className="space-y-3">
-    <p className="text-sm leading-relaxed text-muted">{restore ? 'Restore transactions from an Uno JSON or CSV backup. Existing entries are kept; matching entries are skipped.' : 'Import a CSV with date (YYYY-MM-DD), type (expense or withdrawal), amount, and optional category, description, account or currency columns. For non-PHP amounts, include an exchangeRate column with pesos per unit.'}</p>
+    <p className="text-sm leading-relaxed text-muted">{restore ? 'Restore transactions from an Uno JSON or CSV backup. Existing transactions are kept; matching transactions are skipped.' : 'Import a CSV with date (YYYY-MM-DD), type (expense or withdrawal), amount, and optional category, description, account or currency columns. For non-PHP amounts, include an exchangeRate column with pesos per unit.'}</p>
     <label className="block text-sm font-bold">Choose {restore ? 'backup' : 'CSV'} file
       <input type="file" accept={restore ? '.json,.csv,application/json,text/csv' : '.csv,text/csv'} className={`${field} mt-1.5 file:mr-2 file:rounded-lg file:border-0 file:bg-[var(--uno-action,#22233c)] file:px-2 file:py-1 file:text-[var(--uno-on-action,white)]`} disabled={busy}
         onChange={async (e) => {
@@ -55,7 +55,7 @@ function FileImport({ restore, onImport }: { restore?: boolean; onImport: (entri
           try {
             if (file.size > 4_000_000) throw Error('Choose a file smaller than 4 MB.')
             const entries=decodeBackup(await file.text(), !restore || /\.csv$/i.test(file.name))
-            setRows(entries); setStatus(`${entries.length} valid ${entries.length === 1 ? 'entry' : 'entries'} ready to review.`)
+            setRows(entries); setStatus(`${entries.length} valid ${entries.length === 1 ? 'transaction' : 'transactions'} ready to review.`)
           } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not read that file.') }
         }} />
     </label>
@@ -205,7 +205,7 @@ export function Settings({ prefs, set, day, entries, sample, localProfile, page,
                 </label>)}</div>
                 {prefs.mode==='Default account' && <label className="mt-3 block text-sm font-extrabold">Default account name<input className={`${field} mt-1`} key={prefs.defaultAccount} defaultValue={prefs.defaultAccount} maxLength={60} onBlur={e=>set({defaultAccount:e.target.value.trim() || 'Cash'})} /></label>}
               </fieldset>
-              <div className="border-t border-line"><SwitchRows prefs={prefs} set={set} rows={ [['showGoalsBalance','Show balance with goals'],['recentLogging','Show recent transactions','Quickly reuse a recent entry when logging.'],['categoryList','Use category list view','Choose a dropdown instead of the category grid.']] } /></div>
+              <div className="border-t border-line"><SwitchRows prefs={prefs} set={set} rows={ [['showGoalsBalance','Show balance with goals'],['recentLogging','Show recent transactions','Quickly reuse a recent transaction when logging.'],['categoryList','Use category list view','Choose a dropdown instead of the category grid.']] } /></div>
             </Group></div>
             <div id="experience" className="scroll-mt-24"><Group label="App Experience"><SwitchRows prefs={prefs} set={set} rows={ [['landscape','Enable landscape mode','Use a wider layout on horizontal screens.'],['reduceMotion','Reduce Motion & Effects','Remove interface transitions.'],['haptics','Device haptics','Use touch feedback when supported by your device.']] } /></Group></div>
           </div>

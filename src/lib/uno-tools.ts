@@ -60,11 +60,11 @@ export function decodeBackup(text: string, csv: boolean): EntryData[] {
     const data = JSON.parse(text)
     rows = Array.isArray(data) ? data : data?.entries
   }
-  if (!Array.isArray(rows) || !rows.length) throw Error('The file has no entries to import.')
-  if (rows.length > 5000) throw Error('Import up to 5,000 entries per file.')
+  if (!Array.isArray(rows) || !rows.length) throw Error('The file has no transactions to import.')
+  if (rows.length > 5000) throw Error('Import up to 5,000 transactions per file.')
   return rows.map((row, i) => {
     const entry = row && typeof row === 'object' && !Array.isArray(row) ? parseEntry({ description: '', bank: '', notes: '', ...row }) : null
-    if (!entry) throw Error(`Invalid entry ${i + 1}. Check the amount, date, type and currency.`)
+    if (!entry) throw Error(`Invalid transaction ${i + 1}. Check the amount, date, type and currency.`)
     return entry
   })
 }
@@ -80,7 +80,7 @@ export function statementPdf(entries: Entry[], day: string, sample: boolean) {
     `Withdrawals this month: ${php(sum.withdrawal)}`, `Expenses this month: ${php(sum.expense)}`,
     `Net movement this month: ${php(sum.withdrawal - sum.expense)}`, `Cash on hand as of ${day}: ${php(balance.withdrawal - balance.expense)}`, '',
     'Spending by category', ...categories.map(cat => `${cat}: ${php(totals(rows.filter(row => row.category === cat)).expense)}`), '',
-    `Credit card spending (not deducted from cash): ${php(sum.card)}`, '',
+    `Credit card spending: ${php(sum.card)}`, '',
     `${rows.length} transactions. All totals are in Philippine pesos.`,
   ]
   const encode = (x: string) => x.normalize('NFKD').replace(/[^\x20-\x7E]/g,'').replace(/[\\()]/g,'\\$&')

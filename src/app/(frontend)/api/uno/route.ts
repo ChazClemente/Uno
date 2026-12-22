@@ -98,9 +98,9 @@ export async function POST(request: Request) {
       return json({ [input.action]: clean })
     }
     if (input.action === 'import') {
-      if (!Array.isArray(input.entries) || input.entries.length > 100 || !input.entries.length) return error('Import between 1 and 100 entries at a time.', 400)
+      if (!Array.isArray(input.entries) || input.entries.length > 100 || !input.entries.length) return error('Import between 1 and 100 transactions at a time.', 400)
       const parsed = input.entries.map((value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? parseEntry(value as Record<string, unknown>) : null)
-      if (parsed.some((row: unknown) => !row)) return error('Import contains an invalid entry.', 400)
+      if (parsed.some((row: unknown) => !row)) return error('Import contains an invalid transaction.', 400)
       const counts = new Map<string, number>()
       for (const entry of await allEntries(db)) counts.set(entryKey(entry), (counts.get(entryKey(entry)) ?? 0) + 1)
       const fresh = (parsed as EntryData[]).filter(entry => {
