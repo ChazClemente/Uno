@@ -65,7 +65,7 @@ export function inboxItems(inbox: Inbox, entries: Entry[], prefs: Preferences, d
     for (const name of budgetNames) {
       const limit = prefs.budgets[name] ?? 0
       if (!limit) continue
-      const spent = entries.reduce((sum, entry) => sum + (entry.kind === 'expense' && entry.day >= start && entry.day <= end && (name === 'Overall' || entry.category === name) ? entry.cents : 0), 0)
+      const spent = entries.reduce((sum, entry) => sum + (entry.kind === 'expense' && entry.paidWith !== 'card' && entry.day >= start && entry.day <= end && (name === 'Overall' || entry.category === name) ? entry.cents : 0), 0)
       if (spent / limit >= .8) items.push({ id: `budget-${start}-${name}-${spent >= limit}`, day, label: 'Budget', title: `${name} budget ${spent >= limit ? 'reached' : 'nearly used'}`, body: `${money(spent)} spent of your ${money(limit)} budget.`, icon: 'analytics' })
     }
   }

@@ -8,7 +8,7 @@ export function download(name: string, data: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
-const columns = ['day','kind','cents','category','description','bank','notes','currency','originalAmount','exchangeRate','accountName'] as const
+const columns = ['day','kind','cents','category','description','bank','notes','currency','originalAmount','exchangeRate','accountName','paidWith'] as const
 const csvValue = (value: unknown) => {
   const str = String(value ?? '')
   const safe = /^[\s]*[=+\-@\t\r]|^'/.test(str) ? `'${str}` : str
@@ -53,6 +53,7 @@ export function decodeBackup(text: string, csv: boolean): EntryData[] {
         description: row.description || row.merchant || (kind === 'expense' ? 'Imported expense' : ''), bank: row.bank || '', notes: row.notes || '',
         currency, originalAmount: row.originalamount ? Number(row.originalamount) : currency !== 'PHP' ? Math.abs(amount) : null,
         exchangeRate: row.exchangerate ? Number(row.exchangerate) : null, accountName: row.accountname || row.account || '',
+        paidWith: ['card','credit card'].includes((row.paidwith || '').toLowerCase()) ? 'card' : 'cash',
       }
     })
   } else {
@@ -79,6 +80,7 @@ export function statementPdf(entries: Entry[], day: string, sample: boolean) {
     `Withdrawals this month: ${php(sum.withdrawal)}`, `Expenses this month: ${php(sum.expense)}`,
     `Net movement this month: ${php(sum.withdrawal - sum.expense)}`, `Cash on hand as of ${day}: ${php(balance.withdrawal - balance.expense)}`, '',
     'Spending by category', ...categories.map(cat => `${cat}: ${php(totals(rows.filter(row => row.category === cat)).expense)}`), '',
+    `Credit card spending (not deducted from cash): ${php(sum.card)}`, '',
     `${rows.length} transactions. All totals are in Philippine pesos.`,
   ]
   const encode = (x: string) => x.normalize('NFKD').replace(/[^\x20-\x7E]/g,'').replace(/[\\()]/g,'\\$&')

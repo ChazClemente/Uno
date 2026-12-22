@@ -14,9 +14,13 @@ create table if not exists public.transactions (
   original_amount numeric,
   exchange_rate   numeric,
   account_name    text not null default '' check (char_length(account_name) <= 60),
+  paid_with       text not null default 'cash' check (paid_with in ('cash', 'card')),
   created_at      timestamptz not null default now(),
   check (kind <> 'expense' or (category is not null and description <> ''))
 );
+
+-- Para sa table na ginawa na dati: idagdag ang column kung wala pa.
+alter table public.transactions add column if not exists paid_with text not null default 'cash' check (paid_with in ('cash', 'card'));
 
 create index if not exists transactions_user_day on public.transactions (user_id, day desc, created_at desc);
 

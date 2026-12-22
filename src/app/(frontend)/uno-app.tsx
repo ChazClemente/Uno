@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { categories, currencies, humanDay, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
+import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
 import { receiptFields } from '@/lib/uno-tools'
 import { defaultInbox, defaultWorkspaces, inboxItems, newProfile, profileLimit, readWorkspaces, storageKey, type Inbox, type LocalProfile, type LocalWorkspaces } from '@/lib/uno-local'
@@ -44,7 +44,7 @@ function remember(on: boolean) {
   try { if (on) window.localStorage.setItem(enteredKey, '1'); else window.localStorage.removeItem(enteredKey) } catch {}
 }
 const screenKey = 'uno.screen'
-const historyTypes = ['All', 'Withdrawals', 'Expenses'] as const
+const historyTypes = ['All', 'Withdrawals', 'Expenses', 'Credit card'] as const
 const toolbarIcon = 'relative grid size-11 shrink-0 place-items-center rounded-full text-mint-ink hover:bg-paper aria-expanded:bg-paper'
 const reminderClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
@@ -98,7 +98,7 @@ function Flow({ amount, count, cashIn, decimals }: { amount: number; count: numb
       <p className="text-sm font-bold text-muted">{cashIn ? 'Total withdrawn' : 'Total spent'}</p>
       <p className={`mt-0.5 break-words text-[clamp(18px,4.9vw,30px)] font-extrabold leading-tight tracking-[-.05em] tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}><MotionValue>{money(amount,decimals)}</MotionValue></p>
     </div>
-    <span className="mt-auto text-xs font-bold text-muted sm:ml-auto sm:mt-0 sm:rounded-full sm:bg-paper sm:px-2.5 sm:py-1">{count} {count === 1 ? 'entry' : 'entries'}</span>
+    <span className="mt-auto text-xs font-bold text-muted sm:ml-auto sm:mt-0 sm:rounded-full sm:bg-paper sm:px-2.5 sm:py-1">{count} {count === 1 ? 'time' : 'times'}</span>
   </article>
 }
 
@@ -111,8 +111,24 @@ function Balance({ amount, decimals }: { amount: number; decimals:boolean }) {
         <h2 id="balance-title" className="text-sm font-extrabold uppercase tracking-[.115em]">Current cash on hand</h2>
       </div>
       <p className="mt-3 break-words text-[clamp(31px,8.8vw,57px)] font-extrabold leading-[1.08] tracking-[-.07em] tabular-nums"><MotionValue>{money(amount,decimals)}</MotionValue></p>
-      <p className="mt-3 text-sm font-semibold text-[#393a61]">Total withdrawals minus total expenses</p>
+      <p className="mt-3 text-sm font-semibold text-[#393a61]">Total withdrawals minus cash expenses · credit card not included</p>
     </div>
+  </section>
+}
+
+function CardSpending({ rows, day, decimals, view }: { rows: Entry[]; day: string; decimals: boolean; view: () => void }) {
+  const cards = rows.filter(isCard)
+  if (!cards.length) return null
+  const month = cards.filter(row => row.day.startsWith(day.slice(0, 7)))
+  const byCategory = categories.map(name => ({ name, cents: month.filter(row => row.category === name).reduce((sum, row) => sum + row.cents, 0) })).filter(row => row.cents)
+  return <section aria-labelledby="card-title" className={`${surface} mt-5 p-5 sm:mt-6`}>
+    <div className="flex items-start justify-between gap-3">
+      <div><h2 id="card-title" className="text-sm font-extrabold uppercase tracking-[.115em] text-muted">Credit card spending</h2>
+        <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><MotionValue>{money(month.reduce((sum, row) => sum + row.cents, 0), decimals)}</MotionValue></p>
+        <p className="text-sm text-muted">This month · {money(cards.reduce((sum, row) => sum + row.cents, 0), decimals)} all time · not deducted from cash</p></div>
+      <button type="button" className={outline} onClick={view}>View</button>
+    </div>
+    {byCategory.length > 0 && <ul className="mt-3 divide-y divide-line text-sm">{byCategory.map(row => <li key={row.name} className="flex justify-between py-1.5"><span>{row.name}</span><b className="tabular-nums">{money(row.cents, decimals)}</b></li>)}</ul>}
   </section>
 }
 
@@ -134,7 +150,7 @@ function Entries({ rows, currentDay, select, empty, add, grouped }: { rows: Entr
               <span className="block truncate text-sm font-extrabold sm:text-[15px]">{titleOf(entry)}</span>
               <span className="mt-0.5 block truncate text-sm font-medium text-muted">{labelOf(entry)}{(!grouped || entry.accountName) && <> <span className="px-0.5">·</span> {grouped ? entry.accountName : date}</>}</span>
             </span>
-            <span className={`shrink-0 text-right text-sm font-extrabold tabular-nums sm:text-[15px] ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{cashIn ? '+' : '−'}{money(entry.cents)}{originalMoney(entry) && <span className="block text-sm font-medium text-muted">{originalMoney(entry)}</span>}</span>
+            <span className={`shrink-0 text-right text-sm font-extrabold tabular-nums sm:text-[15px] ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{cashIn ? '+' : '−'}{money(entry.cents)}{isCard(entry) && <span className="block text-xs font-bold text-muted">Credit card</span>}{originalMoney(entry) && <span className="block text-sm font-medium text-muted">{originalMoney(entry)}</span>}</span>
             <span className="hidden text-muted sm:block"><Icon name="right" size={15} /></span>
           </button>
         </li>
@@ -170,6 +186,7 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
   const [currency,setCurrency]=useState<Currency>(existing?.currency ?? 'PHP')
   const [rate,setRate]=useState(existing?.exchangeRate ? String(existing.exchangeRate) : '')
   const [accountName,setAccountName]=useState(existing ? existing.accountName ?? '' : prefs.mode==='Default account' ? prefs.defaultAccount : prefs.mode==='Last used' ? rows.find(x=>x.accountName)?.accountName ?? '' : '')
+  const [paidWith,setPaidWith]=useState<'cash'|'card'>(existing?.paidWith==='card'?'card':'cash')
   const [category, setCategory] = useState<Category>(existing?.category ?? 'Food')
   const [description, setDescription] = useState(existing?.description ?? '')
   const [bank, setBank] = useState(existing?.bank ?? '')
@@ -214,7 +231,7 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
       return
     }
     if (kind === 'expense' && !description.trim()) { setError('Enter where you spent it.'); return }
-    const parsed=parseEntry({kind,cents,day,category,description,bank,notes,currency,originalAmount:+normalized,exchangeRate:Number(rate.replace(',','.')),accountName})
+    const parsed=parseEntry({kind,cents,day,category,description,bank,notes,currency,originalAmount:+normalized,exchangeRate:Number(rate.replace(',','.')),accountName,paidWith})
     if(!parsed){setError('Check the amount, date, and exchange rate. Use the original currency’s decimal precision.');return}
     setBusy(true); setError('')
     try { await save(parsed, existing?.id) }
@@ -236,6 +253,7 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
       {currency!=='PHP'&&<label className="block text-sm font-extrabold">Exchange rate (PHP per 1 {currency})<input className={`${input} mt-1`} required inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value)} placeholder="Enter your actual rate" maxLength={18} /><span className="mt-1 block font-medium text-muted">{Number(rate.replace(',','.'))>0&&Number(amount.replace(',','.'))>0 ? `≈ ${money(Math.round(Number(rate.replace(',','.'))*Number(amount.replace(',','.'))*100))} in totals.` : 'The original amount and this rate are saved with the entry.'}</span></label>}
       <label className="block text-sm font-extrabold">Account <span className="font-medium text-muted">(optional)</span><input list="uno-known-accounts" className={`${input} mt-1`} placeholder="e.g. Cash" maxLength={60} value={accountName} onChange={e=>setAccountName(e.target.value)} /><datalist id="uno-known-accounts">{[...new Set(['Cash',...rows.flatMap(r=>r.accountName?[r.accountName]:[])])].map(name=><option key={name} value={name}/>)}</datalist></label>
       {kind === 'expense' ? <>
+        <fieldset><legend className="mb-2 text-sm font-extrabold">Paid with</legend><div className="grid grid-cols-2 gap-2">{([['cash','Cash'],['card','Credit card']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={paidWith===value} onClick={()=>setPaidWith(value)} className={`${outline} ${paidWith===value?'ring-2 ring-[var(--uno-accent)]':''}`}>{label}</button>)}</div>{paidWith==='card'&&<p className="mt-1.5 text-sm text-muted">Credit card spending is tracked separately and doesn’t reduce your cash on hand.</p>}</fieldset>
         {prefs.categoryList ? <div>
           <p className="mb-1.5 text-sm font-extrabold">Category</p><button type="button" aria-label={`Category: ${category}`} aria-expanded={categoryOpen} aria-controls="uno-category-list" className={`${input} flex items-center justify-between gap-2 font-bold`} onClick={()=>setCategoryOpen(!categoryOpen)}>{category}<Icon name="right" size={16}/></button>
           {categoryOpen&&<div id="uno-category-list" role="group" aria-label="Choose category" className="mt-2 divide-y divide-line rounded-xl border border-line bg-paper">{categories.map(item=><button key={item} type="button" aria-pressed={category===item} onClick={()=>{setCategory(item);setCategoryOpen(false)}} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-bold hover:brightness-110"><Icon name={categoryIcons[item].icon} size={16}/><span className="flex-1">{item}</span>{category===item&&<Icon name="check" size={16}/>}</button>)}</div>}
@@ -334,18 +352,18 @@ function Range({ currentDay, range, choose, close }: { currentDay: string; range
 function ConfirmDelete({ entry, close, remove }: { entry: Entry; close: () => void; remove: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  return <Dialog title="Delete this entry?" subtitle={`${titleOf(entry)} · ${money(entry.cents)}. This can’t be undone.`} close={() => { if (!busy) close() }}>
+  return <Dialog title="Delete this?" subtitle={`${titleOf(entry)} · ${money(entry.cents)}. This can’t be undone.`} close={() => { if (!busy) close() }}>
     {error && <p role="alert" className="mb-4 text-sm text-coral-ink">{error}</p>}
     <div className="grid grid-cols-2 gap-2"><button className={outline} disabled={busy} onClick={close}>Cancel</button>
       <button className="min-h-12 rounded-xl bg-[#963b32] px-4 text-sm font-extrabold text-white hover:bg-[#773027]" disabled={busy} onClick={async () => {
         setBusy(true); setError('')
         try { await remove() } catch (cause) { setError(message(cause)); setBusy(false) }
-      }}>{busy ? 'Deleting…' : 'Delete entry'}</button></div>
+      }}>{busy ? 'Deleting…' : 'Delete'}</button></div>
   </Dialog>
 }
 
 function Categories({ rows, spent }: { rows: Entry[]; spent: number }) {
-  const distribution = categories.map((category) => ({ category, cents: rows.reduce((sum, row) => row.kind === 'expense' && row.category === category ? sum + row.cents : sum, 0) })).sort((a, b) => b.cents - a.cents)
+  const distribution = categories.map((category) => ({ category, cents: rows.reduce((sum, row) => row.kind === 'expense' && !isCard(row) && row.category === category ? sum + row.cents : sum, 0) })).sort((a, b) => b.cents - a.cents)
   return <div className={`${surface} p-5 sm:p-6`}>
     <h2 className="text-xl font-extrabold tracking-tight">Spending by category</h2>
     <p className="mt-1 text-sm text-muted">{spent ? 'See where your cash goes in this period.' : 'No spending recorded in this period.'}</p>
@@ -596,7 +614,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const subset = entries.filter((entry) => entry.day >= periodStart(period, day) && entry.day <= day)
   const summary = totals(subset)
   const searchTerms = historyQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const history = entries.filter((entry) => (filter === 'All' || (filter === 'Withdrawals' ? entry.kind === 'withdrawal' : entry.kind === 'expense')) && (!range[0] || entry.day >= range[0]) && (!range[1] || entry.day <= range[1]) && searchTerms.every(term => [titleOf(entry), labelOf(entry), entry.notes, entry.accountName, entry.currency, entry.day].join(' ').toLowerCase().includes(term)))
+  const history = entries.filter((entry) => (filter === 'All' || (filter === 'Withdrawals' ? entry.kind === 'withdrawal' : filter === 'Credit card' ? isCard(entry) : filter === 'Expenses' ? entry.kind === 'expense' && !isCard(entry) : false)) && (!range[0] || entry.day >= range[0]) && (!range[1] || entry.day <= range[1]) && searchTerms.every(term => [titleOf(entry), labelOf(entry), entry.notes, entry.accountName, entry.currency, entry.day].join(' ').toLowerCase().includes(term)))
   const historyDate = range.some(Boolean) ? `${range[0] ? humanDay(range[0], { dateStyle: 'medium' }) : 'Any time'} – ${range[1] ? humanDay(range[1], { dateStyle: 'medium' }) : 'Today'}` : ''
   function clearHistory() { setFilter('All'); setRange(['', '']); setHistoryQuery(''); setHistoryPanel(null) }
   const close = () => setModal(null)
@@ -732,6 +750,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         {sample && <p className="mb-3 text-sm font-bold text-muted sm:hidden">Sample data · transactions aren’t saved</p>}
         {profile && <p className="mb-3 break-words text-sm font-bold text-muted">{profile.name} · Local profile</p>}
         <Balance amount={balance.withdrawal - balance.expense} decimals={prefs.decimals}/>
+        <CardSpending rows={entries} day={day} decimals={prefs.decimals} view={() => { setFilter('Credit card'); go('History') }} />
         {prefs.sections.map(({key, enabled})=>enabled && key !== 'budgets' && <div className="mt-5 sm:mt-6" key={key}>{homeParts[key]}</div>)}
       </>}
       {view === 'History' && <>
@@ -777,7 +796,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       {originalMoney(modal.entry)&&<p className="mt-2 text-sm text-muted">{originalMoney(modal.entry)} · PHP {modal.entry.exchangeRate} per {modal.entry.currency}</p>}
       {modal.entry.accountName&&<p className="mt-2 break-words text-sm text-muted">Account: {modal.entry.accountName}</p>}
       {modal.entry.notes && <p className="mt-3 break-words rounded-xl bg-paper p-3 text-sm text-muted">{modal.entry.notes}</p>}
-      <div className="mt-6 grid grid-cols-2 gap-2"><button className={outline} onClick={() => setModal({ kind: 'delete', entry: modal.entry })}><Icon name="trash" size={18} /> Delete</button><button className={primary} onClick={() => setModal({ kind: 'editor', entry: modal.entry })}><Icon name="edit" size={18} /> Edit entry</button></div>
+      <div className="mt-6 grid grid-cols-2 gap-2"><button className={outline} onClick={() => setModal({ kind: 'delete', entry: modal.entry })}><Icon name="trash" size={18} /> Delete</button><button className={primary} onClick={() => setModal({ kind: 'editor', entry: modal.entry })}><Icon name="edit" size={18} /> Edit</button></div>
     </Dialog>}
     {modal?.kind === 'delete' && <ConfirmDelete entry={modal.entry} close={close} remove={() => remove(modal.entry.id)} />}
     </>}

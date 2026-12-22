@@ -104,5 +104,5 @@ export function streaks(rows: Entry[], today: string) {
   return { best, current: last === today || last === shiftDay(today, -1) ? length : 0, days }
 }
 export function entryKey(row: import('./uno').EntryData) {
-  return JSON.stringify([row.kind,row.day,row.cents,row.category,row.description,row.bank,row.notes,row.currency ?? 'PHP',row.originalAmount ?? null,row.exchangeRate ?? null,row.accountName ?? ''])
+  return JSON.stringify([row.kind,row.day,row.cents,row.category,row.description,row.bank,row.notes,row.currency ?? 'PHP',row.originalAmount ?? null,row.exchangeRate ?? null,row.accountName ?? '',row.paidWith ?? 'cash'])
 }

@@ -7,14 +7,14 @@ const json = (body: object, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
 const error = (message: string, status: number) => json({ error: message }, status)
 type Client = Awaited<ReturnType<typeof getSupabase>>
-type Row = Omit<Entry, 'originalAmount' | 'exchangeRate' | 'accountName'> &
-  { original_amount: number | null; exchange_rate: number | null; account_name: string }
+type Row = Omit<Entry, 'originalAmount' | 'exchangeRate' | 'accountName' | 'paidWith'> &
+  { original_amount: number | null; exchange_rate: number | null; account_name: string; paid_with: 'cash' | 'card' }
 
-const columns = 'id,kind,cents,day,category,description,bank,notes,currency,original_amount,exchange_rate,account_name'
-const view = ({ original_amount, exchange_rate, account_name, ...row }: Row): Entry =>
-  ({ ...row, originalAmount: original_amount, exchangeRate: exchange_rate, accountName: account_name })
-const record = ({ originalAmount, exchangeRate, accountName, currency, ...entry }: EntryData) =>
-  ({ ...entry, currency: currency ?? 'PHP', original_amount: originalAmount ?? null, exchange_rate: exchangeRate ?? null, account_name: accountName ?? '' })
+const columns = 'id,kind,cents,day,category,description,bank,notes,currency,original_amount,exchange_rate,account_name,paid_with'
+const view = ({ original_amount, exchange_rate, account_name, paid_with, ...row }: Row): Entry =>
+  ({ ...row, originalAmount: original_amount, exchangeRate: exchange_rate, accountName: account_name, paidWith: paid_with })
+const record = ({ originalAmount, exchangeRate, accountName, currency, paidWith, ...entry }: EntryData) =>
+  ({ ...entry, currency: currency ?? 'PHP', original_amount: originalAmount ?? null, exchange_rate: exchangeRate ?? null, account_name: accountName ?? '', paid_with: paidWith === 'card' ? 'card' : 'cash' })
 
 // Hanggang 1,000 rows lang bawat request sa Supabase, kaya paunti-unti ang basa.
 async function allEntries(db: Client) {

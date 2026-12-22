@@ -14,6 +14,7 @@ export type EntryData = {
   originalAmount?: number | null
   exchangeRate?: number | null
   accountName?: string | null
+  paidWith?: 'cash' | 'card' | null
 }
 export type Entry = EntryData & { id: string | number }
 
@@ -48,11 +49,14 @@ export function periodStart(period: Period, day: string) {
   if (period === 'This Week') return shiftDay(day, -((dayObject(day).getUTCDay() + 6) % 7))
   return day
 }
+// `expense` = cash lang. Hiwalay ang credit card (`card`) at hindi bumabawas sa cash on hand.
+export const isCard = (row: { kind: string; paidWith?: string | null }) => row.kind === 'expense' && row.paidWith === 'card'
 export function totals(rows: Entry[]) {
   return rows.reduce((sum, row) => {
-    sum[row.kind] += row.cents
+    if (isCard(row)) sum.card += row.cents
+    else sum[row.kind] += row.cents
     return sum
-  }, { withdrawal: 0, expense: 0 })
+  }, { withdrawal: 0, expense: 0, card: 0 })
 }
 
 export function parseEntry(input: Record<string, unknown>): EntryData | null {
@@ -80,5 +84,6 @@ export function parseEntry(input: Record<string, unknown>): EntryData | null {
     bank: kind === 'withdrawal' ? bank.trim() : '', notes: kind === 'withdrawal' ? notes.trim() : '',
     currency, originalAmount: currency !== 'PHP' ? originalAmount as number : null,
     exchangeRate: currency !== 'PHP' ? exchangeRate as number : null, accountName: accountName.trim(),
+    paidWith: kind === 'expense' && input.paidWith === 'card' ? 'card' : 'cash',
   }
 }
