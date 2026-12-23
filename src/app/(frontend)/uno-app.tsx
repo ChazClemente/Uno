@@ -1,11 +1,10 @@
 'use client'
 
-import { Splash, UnoFace, UnoTip } from './uno-mascot'
-import { unoTip } from '@/lib/uno-tips'
+import Image from 'next/image'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
-import { prepareReceipt, receiptFields } from '@/lib/uno-tools'
+import { receiptFields } from '@/lib/uno-tools'
 import { defaultInbox, defaultWorkspaces, inboxItems, newProfile, profileLimit, readWorkspaces, storageKey, type Inbox, type LocalProfile, type LocalWorkspaces } from '@/lib/uno-local'
 import { DatePicker, Dialog, Icon, MotionValue, WalletArt, input, outline, primary, surface, type IconName } from './uno-ui'
 import { Accounts, Budgets, SpendingSnapshot, MonthlyReport, StreakCard } from './uno-insights'
@@ -50,8 +49,12 @@ const toolbarIcon = 'relative grid size-11 shrink-0 place-items-center rounded-f
 const reminderClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 function Logo({ compact = false }: { compact?: boolean }) {
+  const [portraitFailed, setPortraitFailed] = useState(false)
   return <span className="inline-flex items-center gap-2.5 text-[32px] font-extrabold leading-none tracking-[-.085em]">
-    <span title="Uno, the tracker’s mascot" className="grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#cdd2ff] p-0.5"><UnoFace size={38} /></span>
+    <span title="Uno, the tracker’s mascot" className="relative grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#e9e8ff] p-0.5">
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#cdd2ff"/><path d="M13 19v7a6 6 0 0 0 12 0v-7m0 8v5m7-18v10m-5-5h10" fill="none" stroke="#27264b" strokeWidth="3" strokeLinecap="round"/></svg>
+      {!portraitFailed && <Image src="/uno-icon.png" alt="Uno, the tracker’s dog mascot" width={38} height={38} loading="eager" onError={() => setPortraitFailed(true)} className="absolute inset-0.5 size-[38px] rounded-[13px] object-cover" />}
+    </span>
     <span className={compact ? 'hidden min-[375px]:inline' : undefined}>uno<span className="text-[#655cc1]">.</span></span>
   </span>
 }
@@ -108,7 +111,7 @@ function Balance({ amount, decimals }: { amount: number; decimals:boolean }) {
         <h2 id="balance-title" className="text-sm font-extrabold uppercase tracking-[.115em]">Current cash on hand</h2>
       </div>
       <p className="mt-3 break-words text-[clamp(31px,8.8vw,57px)] font-extrabold leading-[1.08] tracking-[-.07em] tabular-nums"><MotionValue>{money(amount,decimals)}</MotionValue></p>
-      <p className="mt-3 text-sm font-semibold text-[#393a61]">Total withdrawals minus total expenses</p>
+      <p className="mt-3 text-sm font-semibold text-[#393a61]">Total withdrawals minus cash expenses · credit card not included</p>
     </div>
   </section>
 }
@@ -122,7 +125,7 @@ function CardSpending({ rows, day, decimals, view }: { rows: Entry[]; day: strin
     <div className="flex items-start justify-between gap-3">
       <div><h2 id="card-title" className="text-sm font-extrabold uppercase tracking-[.115em] text-muted">Credit card spending</h2>
         <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><MotionValue>{money(month.reduce((sum, row) => sum + row.cents, 0), decimals)}</MotionValue></p>
-        <p className="text-sm text-muted">This month · {money(cards.reduce((sum, row) => sum + row.cents, 0), decimals)} all time</p></div>
+        <p className="text-sm text-muted">This month · {money(cards.reduce((sum, row) => sum + row.cents, 0), decimals)} all time · not deducted from cash</p></div>
       <button type="button" className={outline} onClick={view}>View</button>
     </div>
     {byCategory.length > 0 && <ul className="mt-3 divide-y divide-line text-sm">{byCategory.map(row => <li key={row.name} className="flex justify-between py-1.5"><span>{row.name}</span><b className="tabular-nums">{money(row.cents, decimals)}</b></li>)}</ul>}
@@ -134,7 +137,7 @@ function Entries({ rows, currentDay, select, empty, add, grouped }: { rows: Entr
     {!rows.length ? <div className="flex flex-col items-center gap-3 px-5 py-9 text-center">
       <span className="grid size-12 place-items-center rounded-2xl bg-[#eeedff] text-violet-ink"><Icon name="wallet" /></span>
       <p className="text-sm font-bold text-muted">{empty}</p>
-      {add && <button type="button" onClick={add} className={outline}><Icon name="plus" size={17} /> Add a transaction</button>}
+      {add && <button type="button" onClick={add} className={outline}><Icon name="plus" size={17} /> Add an entry</button>}
     </div> : <ul data-uno-stagger className={grouped ? 'space-y-2' : 'divide-y divide-line'}>
       {rows.map((entry) => {
         const cashIn = entry.kind === 'withdrawal'
@@ -203,19 +206,13 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
     let timer=0, expired=false
     try {
       const scanJob=async()=>{
-        const {createWorker,PSM}=await import('tesseract.js')
+        const {createWorker}=await import('tesseract.js')
         const engine=await createWorker('eng',1,{logger:m=>{if(live.current&&m.status==='recognizing text')setScanStatus(`Reading receipt… ${Math.round(m.progress*100)}%`)}})
         if(!live.current||expired){await engine.terminate();throw Error('Scan closed.')}
         worker.current=engine
-        setScanStatus('Preparing image…')
-        const image=await prepareReceipt(file)
-        const read=async(mode:import('tesseract.js').PSM)=>{await engine.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1'});return receiptFields((await engine.recognize(image)).data.text)}
-        const first=await read(PSM.SINGLE_COLUMN)
-        if(first.amount)return first
-        const second=await read(PSM.SINGLE_BLOCK)
-        return {amount:second.amount,day:first.day||second.day,merchant:first.merchant||second.merchant}
+        return receiptFields((await engine.recognize(file)).data.text)
       }
-      const result=await Promise.race([scanJob(),new Promise<never>((_,reject)=>{timer=window.setTimeout(()=>{expired=true;reject(Error('Scanner timed out. Try a clearer photo or enter the receipt manually.'))},90000)})])
+      const result=await Promise.race([scanJob(),new Promise<never>((_,reject)=>{timer=window.setTimeout(()=>{expired=true;reject(Error('Scanner timed out. Try a smaller image or enter the receipt manually.'))},45000)})])
       if(!live.current)return
       if(result.amount)setAmount(result.amount)
       if(result.day)setDay(result.day)
@@ -240,9 +237,9 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
     try { await save(parsed, existing?.id) }
     catch (cause) { setError(message(cause)); setBusy(false) }
   }
-  return <Dialog title={existing ? 'Edit transaction' : 'New transaction'} subtitle="Give every peso a place." close={() => { if (!busy) close() }}>
+  return <Dialog title={existing ? 'Edit entry' : 'New entry'} subtitle="Give every peso a place." close={() => { if (!busy) close() }}>
     <form onSubmit={submit} className="space-y-3.5">
-      <div role="group" aria-label="Transaction type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
+      <div role="group" aria-label="Entry type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
         {(['withdrawal', 'expense'] as const).map((item) => <button type="button" key={item} aria-pressed={item === kind}
           className={`flex min-h-12 flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-1 text-sm font-extrabold ${item === kind ? item === 'withdrawal' ? 'bg-[#e3f4dc] text-[#215f45]' : 'bg-[#fce8e3] text-[#a33e32]' : 'text-muted'}`}
           onClick={() => setKind(item)}><Icon name={item === 'withdrawal' ? 'downLeft' : 'upRight'} size={17} />{item === 'withdrawal' ? 'Withdrawal' : 'Expense'}</button>)}
@@ -256,7 +253,7 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
       {currency!=='PHP'&&<label className="block text-sm font-extrabold">Exchange rate (PHP per 1 {currency})<input className={`${input} mt-1`} required inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value)} placeholder="Enter your actual rate" maxLength={18} /><span className="mt-1 block font-medium text-muted">{Number(rate.replace(',','.'))>0&&Number(amount.replace(',','.'))>0 ? `≈ ${money(Math.round(Number(rate.replace(',','.'))*Number(amount.replace(',','.'))*100))} in totals.` : 'The original amount and this rate are saved with the entry.'}</span></label>}
       <label className="block text-sm font-extrabold">Account <span className="font-medium text-muted">(optional)</span><input list="uno-known-accounts" className={`${input} mt-1`} placeholder="e.g. Cash" maxLength={60} value={accountName} onChange={e=>setAccountName(e.target.value)} /><datalist id="uno-known-accounts">{[...new Set(['Cash',...rows.flatMap(r=>r.accountName?[r.accountName]:[])])].map(name=><option key={name} value={name}/>)}</datalist></label>
       {kind === 'expense' ? <>
-        <fieldset><legend className="mb-2 text-sm font-extrabold">Paid with</legend><div className="grid grid-cols-2 gap-2">{([['cash','Cash'],['card','Credit card']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={paidWith===value} onClick={()=>setPaidWith(value)} className={`${outline} ${paidWith===value?'ring-2 ring-[var(--uno-accent)]':''}`}>{label}</button>)}</div>{paidWith==='card'}</fieldset>
+        <fieldset><legend className="mb-2 text-sm font-extrabold">Paid with</legend><div className="grid grid-cols-2 gap-2">{([['cash','Cash'],['card','Credit card']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={paidWith===value} onClick={()=>setPaidWith(value)} className={`${outline} ${paidWith===value?'ring-2 ring-[var(--uno-accent)]':''}`}>{label}</button>)}</div>{paidWith==='card'&&<p className="mt-1.5 text-sm text-muted">Credit card spending is tracked separately and doesn’t reduce your cash on hand.</p>}</fieldset>
         {prefs.categoryList ? <div>
           <p className="mb-1.5 text-sm font-extrabold">Category</p><button type="button" aria-label={`Category: ${category}`} aria-expanded={categoryOpen} aria-controls="uno-category-list" className={`${input} flex items-center justify-between gap-2 font-bold`} onClick={()=>setCategoryOpen(!categoryOpen)}>{category}<Icon name="right" size={16}/></button>
           {categoryOpen&&<div id="uno-category-list" role="group" aria-label="Choose category" className="mt-2 divide-y divide-line rounded-xl border border-line bg-paper">{categories.map(item=><button key={item} type="button" aria-pressed={category===item} onClick={()=>{setCategory(item);setCategoryOpen(false)}} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-bold hover:brightness-110"><Icon name={categoryIcons[item].icon} size={16}/><span className="flex-1">{item}</span>{category===item&&<Icon name="check" size={16}/>}</button>)}</div>}
@@ -336,7 +333,7 @@ function Auth({ close, done, continueLocally }: { close: () => void; done: (data
   </main>
   return <Dialog cover={<Logo />} title={title} subtitle={subtitle} close={() => { if (!busy) close() }}>
     {fields}
-    <p className="mt-5 flex items-center justify-center gap-2 text-center text-sm text-[#b9c7bf]"><Icon name="lock" size={15} /> Your transactions stay with your account.</p>
+    <p className="mt-5 flex items-center justify-center gap-2 text-center text-sm text-[#b9c7bf]"><Icon name="lock" size={15} /> Your entries stay with your account.</p>
   </Dialog>
 }
 
@@ -611,7 +608,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       }
       updateEntries(items=>order([...added,...items]))
     }
-    return `${added.length} added · ${rows.length-added.length} matching transactions skipped.${sample?' Sample session only.':''}`
+    return `${added.length} added · ${rows.length-added.length} matching entries skipped.${sample?' Sample session only.':''}`
   }
   const balance = totals(entries)
   const subset = entries.filter((entry) => entry.day >= periodStart(period, day) && entry.day <= day)
@@ -656,12 +653,12 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   async function save(data: EntryData, id?: Entry['id']) {
     const entry: Entry = account ? (await post<{ entry: Entry }>({ action: 'save', ...data, id })).entry : { ...data, id: id ?? crypto.randomUUID() }
     updateEntries((items) => order(id != null ? items.map((item) => item.id === id ? entry : item) : [entry, ...items]))
-    close(); vibrate(); notify(sample ? 'Updated in this sample session.' : 'Transaction saved.')
+    close(); vibrate(); notify(sample ? 'Updated in this sample session.' : 'Entry saved.')
   }
   async function remove(id: Entry['id']) {
     if (account) await post({ action: 'delete', id })
     updateEntries((items) => items.filter((item) => item.id !== id))
-    close(); notify('Transaction deleted.')
+    close(); notify('Entry deleted.')
   }
   async function logout() {
     setBusy(true)
@@ -703,7 +700,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     debts:<div className={`${surface} p-5`}><Heading title="Debts and receivables" description="Snapshot of what you owe and are owed."><button className={outline} onClick={()=>openSettings('Wallet details')}>Edit balances</button></Heading><div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold"><span>You owe: {money(prefs.debt,prefs.decimals)}</span><span>You’re owed: {money(prefs.receivable,prefs.decimals)}</span></div></div>,
   }
   return <div data-uno-theme={theme} data-uno-reduced={prefs.reduceMotion} style={{'--uno-accent':prefs.color,'--uno-accent-text':accentText,'--uno-action':prefs.color,'--uno-on-action':accentText} as CSSProperties} className="min-h-dvh bg-paper text-ink">
-    {!accountReady && !cloudAccount ? <Splash /> : !entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
+    {!accountReady && !cloudAccount ? <p role="status" className="grid min-h-screen place-items-center text-sm font-bold text-muted">Loading…</p> : !entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
     {auxiliary ? <header className="sticky top-0 z-20 bg-paper">
       <div className="mx-auto grid min-h-[69px] max-w-[540px] grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1 px-4 sm:px-6">
         <button type="button" aria-label="Go back" onClick={exitAux} className={`${toolbarIcon} border border-line bg-[var(--uno-panel,white)]`}><Icon name="left" /></button>
@@ -752,7 +749,6 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       {view === 'Home' && <>
         {sample && <p className="mb-3 text-sm font-bold text-muted sm:hidden">Sample data · transactions aren’t saved</p>}
         {profile && <p className="mb-3 break-words text-sm font-bold text-muted">{profile.name} · Local profile</p>}
-        {(tip => <UnoTip message={tip.message} mood={tip.mood} />)(unoTip(entries, day, profile?.preferred || prefs.preferredName, prefs.decimals))}
         <Balance amount={balance.withdrawal - balance.expense} decimals={prefs.decimals}/>
         <CardSpending rows={entries} day={day} decimals={prefs.decimals} view={() => { setFilter('Credit card'); go('History') }} />
         {prefs.sections.map(({key, enabled})=>enabled && key !== 'budgets' && <div className="mt-5 sm:mt-6" key={key}>{homeParts[key]}</div>)}
@@ -762,7 +758,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
           <p aria-live="polite" className="min-w-0 break-words text-sm font-bold text-muted">{history.length} {history.length === 1 ? 'transaction' : 'transactions'}{filter !== 'All' && ` · ${filter}`}{historyDate && ` · ${historyDate}`}{historyQuery.trim() && ` · “${historyQuery.trim()}”`}</p>
           {(filter !== 'All' || historyDate || historyQuery.trim()) && <button type="button" className="min-h-11 rounded-full px-3 text-sm font-extrabold text-mint-ink hover:bg-[var(--uno-panel,white)]" onClick={()=>{clearHistory();filterToggle.current?.focus()}}>Clear filters</button>}
         </div>
-        {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No transactions match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
+        {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No entries match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
       </>}
       {view === 'Analytics' && <>
         <div className="space-y-4">{summaryCards}<MonthlyReport rows={entries} day={day}/><Categories rows={subset} spent={summary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
@@ -781,7 +777,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
           <span className={`grid h-7 w-10 place-items-center rounded-lg motion-safe:transition-colors ${view === label ? 'bg-[var(--uno-accent)] text-[var(--uno-accent-text)] motion-safe:animate-uno-accent' : ''}`}><Icon name={icon} size={18} /></span>{label}
         </button>)}
         <div className="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center">
-          <button aria-label="Add transaction" aria-haspopup="dialog" type="button" onClick={()=>view === 'Home' && enabledShortcuts.length ? setModal({ kind: 'quick' }) : add()} className="pointer-events-auto grid size-[54px] -translate-y-2 place-items-center rounded-[17px] border-[3px] border-[var(--uno-panel,white)] bg-[var(--uno-accent)] text-[var(--uno-accent-text)] shadow-[0_4px_9px_#27264b42] hover:brightness-95 sm:size-[60px] sm:-translate-y-2.5"><Icon name="plus" size={27} /></button>
+          <button aria-label="Add entry" aria-haspopup="dialog" type="button" onClick={()=>view === 'Home' && enabledShortcuts.length ? setModal({ kind: 'quick' }) : add()} className="pointer-events-auto grid size-[54px] -translate-y-2 place-items-center rounded-[17px] border-[3px] border-[var(--uno-panel,white)] bg-[var(--uno-accent)] text-[var(--uno-accent-text)] shadow-[0_4px_9px_#27264b42] hover:brightness-95 sm:size-[60px] sm:-translate-y-2.5"><Icon name="plus" size={27} /></button>
         </div>
       </div>
     </nav>}
@@ -791,7 +787,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     {modal?.kind === 'quick' && <Dialog title="Quick actions" close={close}>
       <div data-uno-stagger className="grid gap-2">
         {enabledShortcuts.map(({key})=><button type="button" key={key} className={`${outline} justify-start!`} onClick={()=>{close();shortcutsActions[key]()}}><Icon name={shortcutIcons[key]} size={17}/>{shortcuts[key]}</button>)}
-        {!enabledShortcuts.some(({key})=>key === 'expense' || key === 'withdrawal') && <button type="button" className={`${outline} justify-start!`} onClick={()=>add()}><Icon name="plus" size={17}/> New transaction</button>}
+        {!enabledShortcuts.some(({key})=>key === 'expense' || key === 'withdrawal') && <button type="button" className={`${outline} justify-start!`} onClick={()=>add()}><Icon name="plus" size={17}/> New entry</button>}
       </div>
     </Dialog>}
     {modal?.kind === 'range' && <Range currentDay={day} range={range} choose={(value) => { setRange(value); close() }} close={close} />}
