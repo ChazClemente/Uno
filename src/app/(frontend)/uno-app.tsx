@@ -675,7 +675,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   }
   const summaryCards = <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
     <Flow cashIn amount={summary.withdrawal} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'withdrawal').length} />
-    <Flow amount={summary.expense} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'expense').length} />
+    <Flow amount={summary.expense} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'expense' && !isCard(row)).length} />
   </div>
   const subtitle = {
     Home: 'A little clarity for your everyday cash.',
@@ -766,7 +766,9 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No transactions match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
       </>}
       {view === 'Analytics' && <>
-        <div className="space-y-4">{summaryCards}<MonthlyReport rows={entries} day={day}/><Categories rows={subset} spent={summary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
+        <div className="space-y-4">{summaryCards}
+          {summary.card > 0 && <p className={`${surface} flex flex-wrap justify-between gap-2 px-5 py-3 text-sm font-bold text-muted`}><span>Credit card this month · not deducted from cash</span><span className="text-ink tabular-nums">{money(summary.card, prefs.decimals)}</span></p>}
+          <MonthlyReport rows={entries} day={day}/><Categories rows={subset} spent={summary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
       </>}
       {view === 'Budgets' && <Budgets entries={entries} day={day} prefs={prefs} edit={budgets=>updatePrefs({budgets})}/>}
       {view === 'Accounts' && <Accounts entries={entries} day={day} prefs={prefs} edit={()=>openSettings('Wallet details')}/>}

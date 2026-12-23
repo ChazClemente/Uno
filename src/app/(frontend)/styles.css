@@ -40,7 +40,9 @@
 }
 
 @layer base {
-  html { scrollbar-gutter: stable; }
+  /* Parang mobile app: walang pinch o double-tap zoom, walang galaw pakaliwa/kanan. */
+  html { scrollbar-gutter: stable; touch-action: pan-x pan-y; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body { overflow-x: clip; }
   button:not(:disabled), select:not(:disabled) { cursor: pointer; }
   :focus-visible { outline: 2px solid #534bc0; outline-offset: 3px; }
   [data-uno-theme="dark"], [data-uno-theme="amoled"] {
@@ -81,6 +83,10 @@
     [data-uno-stagger] > :nth-child(5) { animation-delay: 100ms; }
     [data-uno-stagger] > :nth-child(6) { animation-delay: 125ms; }
   }
+}
+
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
 }
 
 .figma-custom-code-fragment {
