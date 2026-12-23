@@ -152,3 +152,4 @@
 /public/icons/icon-512.png -filter -diff -merge -text
 /public/icons/icon-maskable-512.png -filter -diff -merge -text
 /public/icons/apple-touch-icon.png -filter -diff -merge -text
+/public/mascot/*.webp -filter -diff -merge -text

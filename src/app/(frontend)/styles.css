@@ -104,3 +104,10 @@
 .figma-bypass-link:focus {
   transform: translateY(0);
 }
+
+/* Si Uno: kislap ng mata at pag-ugoy sa loading screen */
+@keyframes uno-blink-img { 0%, 91%, 100% { opacity: 0; } 93%, 96% { opacity: 1; } }
+@keyframes uno-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+.uno-blink { animation: uno-blink-img 4.2s infinite; }
+.uno-bob { animation: uno-bob 1.8s ease-in-out infinite; transform-origin: 50% 90%; }
+@media (prefers-reduced-motion: reduce) { .uno-blink, .uno-bob { animation: none; } }

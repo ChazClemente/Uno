@@ -1,6 +1,7 @@
 'use client'
 
-import Image from 'next/image'
+import { Splash, UnoFace, UnoTip } from './uno-mascot'
+import { unoTip } from '@/lib/uno-tips'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
@@ -49,12 +50,8 @@ const toolbarIcon = 'relative grid size-11 shrink-0 place-items-center rounded-f
 const reminderClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 function Logo({ compact = false }: { compact?: boolean }) {
-  const [portraitFailed, setPortraitFailed] = useState(false)
   return <span className="inline-flex items-center gap-2.5 text-[32px] font-extrabold leading-none tracking-[-.085em]">
-    <span title="Uno, the tracker’s mascot" className="relative grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#e9e8ff] p-0.5">
-      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#cdd2ff"/><path d="M13 19v7a6 6 0 0 0 12 0v-7m0 8v5m7-18v10m-5-5h10" fill="none" stroke="#27264b" strokeWidth="3" strokeLinecap="round"/></svg>
-      {!portraitFailed && <Image src="/uno-mascot.webp" alt="Uno, the tracker’s dog mascot" width={38} height={38} loading="eager" onError={() => setPortraitFailed(true)} className="absolute inset-0.5 size-[38px] rounded-[13px] object-cover" />}
-    </span>
+    <span title="Uno, the tracker’s mascot" className="grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#cdd2ff] p-0.5"><UnoFace size={38} /></span>
     <span className={compact ? 'hidden min-[375px]:inline' : undefined}>uno<span className="text-[#655cc1]">.</span></span>
   </span>
 }
@@ -700,7 +697,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     debts:<div className={`${surface} p-5`}><Heading title="Debts and receivables" description="Snapshot of what you owe and are owed."><button className={outline} onClick={()=>openSettings('Wallet details')}>Edit balances</button></Heading><div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold"><span>You owe: {money(prefs.debt,prefs.decimals)}</span><span>You’re owed: {money(prefs.receivable,prefs.decimals)}</span></div></div>,
   }
   return <div data-uno-theme={theme} data-uno-reduced={prefs.reduceMotion} style={{'--uno-accent':prefs.color,'--uno-accent-text':accentText,'--uno-action':prefs.color,'--uno-on-action':accentText} as CSSProperties} className="min-h-dvh bg-paper text-ink">
-    {!accountReady && !cloudAccount ? <p role="status" className="grid min-h-screen place-items-center text-sm font-bold text-muted">Loading…</p> : !entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
+    {!accountReady && !cloudAccount ? <Splash /> : !entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
     {auxiliary ? <header className="sticky top-0 z-20 bg-paper">
       <div className="mx-auto grid min-h-[69px] max-w-[540px] grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1 px-4 sm:px-6">
         <button type="button" aria-label="Go back" onClick={exitAux} className={`${toolbarIcon} border border-line bg-[var(--uno-panel,white)]`}><Icon name="left" /></button>
@@ -749,6 +746,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       {view === 'Home' && <>
         {sample && <p className="mb-3 text-sm font-bold text-muted sm:hidden">Sample data · transactions aren’t saved</p>}
         {profile && <p className="mb-3 break-words text-sm font-bold text-muted">{profile.name} · Local profile</p>}
+        {(tip => <UnoTip message={tip.message} mood={tip.mood} />)(unoTip(entries, day, profile?.preferred || prefs.preferredName, prefs.decimals))}
         <Balance amount={balance.withdrawal - balance.expense} decimals={prefs.decimals}/>
         <CardSpending rows={entries} day={day} decimals={prefs.decimals} view={() => { setFilter('Credit card'); go('History') }} />
         {prefs.sections.map(({key, enabled})=>enabled && key !== 'budgets' && <div className="mt-5 sm:mt-6" key={key}>{homeParts[key]}</div>)}
