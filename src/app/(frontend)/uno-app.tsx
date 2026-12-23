@@ -51,7 +51,7 @@ const reminderClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila'
 
 function Logo({ compact = false }: { compact?: boolean }) {
   return <span className="inline-flex items-center gap-2.5 text-[32px] font-extrabold leading-none tracking-[-.085em]">
-        <span title="Uno, the tracker’s mascot" className="grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#cdd2ff] p-0.5"><UnoFace size={38} /></span>
+        <span title="Uno, the tracker’s mascot" className="grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#183625] p-0.5"><UnoFace size={38} /></span>
     <span className={compact ? 'hidden min-[375px]:inline' : undefined}>uno<span className="text-[#655cc1]">.</span></span>
   </span>
 }
