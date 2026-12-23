@@ -53,7 +53,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
   return <span className="inline-flex items-center gap-2.5 text-[32px] font-extrabold leading-none tracking-[-.085em]">
     <span title="Uno, the tracker’s mascot" className="relative grid size-11 shrink-0 place-items-center rounded-[16px] border border-[#bdc0f1] bg-[#e9e8ff] p-0.5">
       <svg aria-hidden="true" width="36" height="36" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="rgb(24, 54, 37)"/><path d="M13 19v7a6 6 0 0 0 12 0v-7m0 8v5m7-18v10m-5-5h10" fill="none" stroke="#27264b" strokeWidth="3" strokeLinecap="round"/></svg>
-      {!portraitFailed && <Image src="/uno-mascot.webp" alt="Uno, the tracker’s dog mascot" width={38} height={38} loading="eager" onError={() => setPortraitFailed(true)} className="absolute inset-0.5 size-[38px] rounded-[13px] object-cover" />}
+      {!portraitFailed && <Image src="/uno.webp" alt="Uno, the tracker’s dog mascot" width={38} height={38} loading="eager" onError={() => setPortraitFailed(true)} className="absolute inset-0.5 size-[38px] rounded-[13px] object-cover" />}
     </span>
     <span className={compact ? 'hidden min-[375px]:inline' : undefined}>uno<span className="text-[#655cc1]">.</span></span>
   </span>
