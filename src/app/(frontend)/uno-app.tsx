@@ -5,7 +5,7 @@ import { unoTip } from '@/lib/uno-tips'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
-import { receiptFields } from '@/lib/uno-tools'
+import { prepareReceipt, receiptFields } from '@/lib/uno-tools'
 import { defaultInbox, defaultWorkspaces, inboxItems, newProfile, profileLimit, readWorkspaces, storageKey, type Inbox, type LocalProfile, type LocalWorkspaces } from '@/lib/uno-local'
 import { DatePicker, Dialog, Icon, MotionValue, WalletArt, input, outline, primary, surface, type IconName } from './uno-ui'
 import { Accounts, Budgets, SpendingSnapshot, MonthlyReport, StreakCard } from './uno-insights'
@@ -203,13 +203,19 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
     let timer=0, expired=false
     try {
       const scanJob=async()=>{
-        const {createWorker}=await import('tesseract.js')
+        const {createWorker,PSM}=await import('tesseract.js')
         const engine=await createWorker('eng',1,{logger:m=>{if(live.current&&m.status==='recognizing text')setScanStatus(`Reading receipt… ${Math.round(m.progress*100)}%`)}})
         if(!live.current||expired){await engine.terminate();throw Error('Scan closed.')}
         worker.current=engine
-        return receiptFields((await engine.recognize(file)).data.text)
+        setScanStatus('Preparing image…')
+        const image=await prepareReceipt(file)
+        const read=async(mode:import('tesseract.js').PSM)=>{await engine.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1'});return receiptFields((await engine.recognize(image)).data.text)}
+        const first=await read(PSM.SINGLE_COLUMN)
+        if(first.amount)return first
+        const second=await read(PSM.SINGLE_BLOCK)
+        return {amount:second.amount,day:first.day||second.day,merchant:first.merchant||second.merchant}
       }
-      const result=await Promise.race([scanJob(),new Promise<never>((_,reject)=>{timer=window.setTimeout(()=>{expired=true;reject(Error('Scanner timed out. Try a smaller image or enter the receipt manually.'))},45000)})])
+      const result=await Promise.race([scanJob(),new Promise<never>((_,reject)=>{timer=window.setTimeout(()=>{expired=true;reject(Error('Scanner timed out. Try a clearer photo or enter the receipt manually.'))},90000)})])
       if(!live.current)return
       if(result.amount)setAmount(result.amount)
       if(result.day)setDay(result.day)

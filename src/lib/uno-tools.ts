@@ -95,14 +95,73 @@ export function statementPdf(entries: Entry[], day: string, sample: boolean) {
   download(`uno-statement-${month}.pdf`,pdf,'application/pdf')
 }
 
+const monthNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
+// Fix common OCR slips (O->0, l/I/|->1) only inside money-shaped tokens like "1,2O0.5O".
+const cleanMoney = (row: string) => row
+  .replace(/\b[\dOolI|]{1,9}[.,][\dOolI|]{2}\b/g, token => token.replace(/[Oo]/g, '0').replace(/[lI|]/g, '1'))
+  .replace(/(?<=\d)[ ,](?=\d{3}\b)/g, '')
+const moneyIn = (row: string) => [...cleanMoney(row).matchAll(/(?<![\d.])(\d{1,9})[.,](\d{2})(?!\d)/g)].map(m => `${m[1]}.${m[2]}`)
+
 export function receiptFields(text: string) {
   const rows = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
-  const totalRows = rows.filter(x => /\b(?:grand\s*total|amount\s*(?:due|paid)|total(?:\s*due)?)\b/i.test(x) && !/\b(?:sub\s*total|vat|tax|discount|items|savings|change)\b/i.test(x))
-  const amount = totalRows.map(x => x.match(/\d[\d,]*\.\d{2}\b/g)?.at(-1)).filter(Boolean).at(-1)?.replaceAll(',','') ?? ''
-  const iso = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/)
-  const mdy = text.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/)
-  const pad = (value: string) => value.padStart(2,'0')
-  const date = iso ? `${iso[1]}-${pad(iso[2])}-${pad(iso[3])}` : mdy ? `${mdy[3]}-${pad(mdy[1])}-${pad(mdy[2])}` : ''
-  const merchant = rows.find(row => /[A-Za-z]{2}/.test(row) && !/receipt|invoice|welcome|^date|^time|^tel|^tin|^vat/i.test(row))?.slice(0,100) ?? ''
-  return { amount, day: validDay(date) ? date : '', merchant }
+  const skip = /\b(?:sub\s*total|vat|tax|discount|savings|change|cash|tender(?:ed)?|card|ref|tin|tel|qty)\b/i
+  const label = /\b(?:grand\s*t[o0]tal|amount\s*(?:due|paid|payable)|balance\s*due|amt\s*due|net\s*(?:total|amount)|total\s*(?:due|sales|amount|payable)|t[o0]tal)\b/i
+  const strong = /\b(?:grand\s*t[o0]tal|amount\s*(?:due|payable)|balance\s*due|amt\s*due|total\s*(?:due|payable))\b/i
+  const valueOf = (index: number) => moneyIn(rows[index]).at(-1) ?? moneyIn(rows[index + 1] ?? '').at(-1)
+  const totalIdx = rows.flatMap((row, i) => label.test(row) && !skip.test(row.replace(label, '')) && !/\bitems?\b/i.test(row) ? [i] : [])
+  const pickIdx = totalIdx.filter(i => strong.test(rows[i])).at(-1) ?? totalIdx.at(-1)
+  let amount = (pickIdx == null ? undefined : valueOf(pickIdx)) ?? ''
+  if (!amount) {
+    // No usable TOTAL row: fall back to the biggest amount that isn't cash/change/tax.
+    const all = rows.filter(row => !skip.test(row)).flatMap(moneyIn).map(Number)
+    amount = all.length ? Math.max(...all).toFixed(2) : ''
+  }
+  const pad = (value: string) => value.padStart(2, '0')
+  const year = (value: string) => value.length === 2 ? `20${value}` : value
+  const found: string[] = []
+  for (const m of text.matchAll(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/g)) found.push(`${m[1]}-${pad(m[2])}-${pad(m[3])}`)
+  for (const m of text.matchAll(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2}|\d{2})\b/g)) {
+    found.push(`${year(m[3])}-${pad(m[1])}-${pad(m[2])}`) // MM/DD/YYYY, common on PH receipts
+    found.push(`${year(m[3])}-${pad(m[2])}-${pad(m[1])}`) // DD/MM/YYYY fallback when the first guess isn't a real date
+  }
+  for (const m of text.matchAll(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d{2})\b/g)) {
+    const month = monthNames.indexOf(m[1].slice(0, 3).toLowerCase()) + 1
+    if (month) found.push(`${m[3]}-${pad(String(month))}-${pad(m[2])}`)
+  }
+  for (const m of text.matchAll(/\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(20\d{2})\b/g)) {
+    const month = monthNames.indexOf(m[2].slice(0, 3).toLowerCase()) + 1
+    if (month) found.push(`${m[3]}-${pad(String(month))}-${pad(m[1])}`)
+  }
+  const noise = /receipt|invoice|welcome|thank|official|^date|^time|^tel|^tin|^vat|cashier|order|table|www\.|@|\bst\.|street/i
+  const merchant = rows.slice(0, 10).find(row => {
+    const letters = (row.match(/[A-Za-z]/g) ?? []).length
+    return letters >= 3 && letters / row.length >= .5 && !noise.test(row) && !/\d{4,}/.test(row)
+  })?.replace(/[^\w&'.,\- ]+/g, '').trim().slice(0, 100) ?? ''
+  return { amount, day: found.find(validDay) ?? '', merchant }
+}
+
+/** Shrinks big phone photos, fixes rotation, and boosts contrast so Tesseract reads faster and better. Falls back to the original file. */
+export async function prepareReceipt(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const longSide = Math.max(bitmap.width, bitmap.height)
+    const scale = Math.min(2, Math.min(1800, Math.max(1200, longSide)) / longSide)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return file
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close()
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height), px = image.data
+    const histogram = new Uint32Array(256)
+    for (let i = 0; i < px.length; i += 4) { const g = Math.round(px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114); px[i] = g; histogram[g]++ }
+    const total = px.length / 4
+    let low = 0, high = 255, seen = 0
+    for (; low < 255 && seen + histogram[low] < total * .02; low++) seen += histogram[low]
+    for (seen = 0; high > 0 && seen + histogram[high] < total * .02; high--) seen += histogram[high]
+    const range = Math.max(40, high - low)
+    for (let i = 0; i < px.length; i += 4) { const v = Math.max(0, Math.min(255, ((px[i] - low) * 255) / range)); px[i] = px[i + 1] = px[i + 2] = v }
+    ctx.putImageData(image, 0, 0)
+    return await new Promise<Blob>(resolve => canvas.toBlob(blob => resolve(blob ?? file), 'image/png'))
+  } catch { return file }
 }
