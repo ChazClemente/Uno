@@ -46,6 +46,30 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]} /></svg>
 }
 
+// Kulay ng apoy ayon sa haba ng streak: [simula, labas, loob, bilis ng pag-apoy]. 0 = lanta at walang kulay.
+const flameTiers = [
+  [30, '#1677ff', '#8ff3ff', '.65s'],
+  [14, '#8b2cf5', '#f0a6ff', '.75s'],
+  [7, '#f0208a', '#ffc2dd', '.85s'],
+  [3, '#ff8a00', '#fff06a', '1s'],
+  [1, '#e5322d', '#ff9d42', '1.3s'],
+] as const
+export const flameColor = (days: number) => flameTiers.find(([from]) => days >= from)?.[1] ?? '#8c918e'
+
+export function StreakFlame({ days, size = 20 }: { days: number; size?: number }) {
+  const tier = flameTiers.find(([from]) => days >= from)
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" className="shrink-0 overflow-visible">
+    {tier ? <g className="uno-flame" style={{ animationDuration: tier[3], filter: `drop-shadow(0 0 ${days >= 7 ? 4 : 2}px ${tier[1]}99)` }}>
+      <path d={paths.flame} fill={tier[1]} />
+      <path className="uno-flame-core" style={{ animationDuration: tier[3] }} d="M12 21c-2.2 0-4-1.7-4-4 0-2.3 1.8-3.4 3-5.5.4 1.3 1 1.800 1.6 2 .5-.6.800-1.5.800-2.5 1.6 1.600 2.6 3.700 2.6 5.800 0 2.500-1.800 4.2-4 4.2Z" fill={tier[2]} />
+    </g> : <g>
+      {/* Lanta: maliit, nakayukong apoy na may kaunting usok */}
+      <path d="M12 22c-3.600 0-6-2.200-6-5.200 0-2.300 1.400-3.900 3-5 .100 1.300.700 2 1.500 2.100 1.200-1.400 2.300-3.800 5.700-4.400-1 1.800-.400 3 .600 4.200.8 1 1.200 2 1.200 3.100 0 3-2.400 5.200-6 5.200Z" fill="#8c918e" opacity=".7" />
+      <path d="M11 8c-1.500-1.500 1.500-2.500 0-4.500" fill="none" stroke="#8c918e" strokeWidth="1.500" strokeLinecap="round" opacity=".6" />
+    </g>}
+  </svg>
+}
+
 export function WalletArt() {
   return <svg className="h-full w-full" aria-hidden="true" viewBox="0 0 350 220" fill="none">
     <defs><pattern id="walletDots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#8586c0" /></pattern></defs>

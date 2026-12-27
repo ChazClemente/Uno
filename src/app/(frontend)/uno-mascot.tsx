@@ -71,12 +71,13 @@ const isNight = (time: number) => {
 export function UnoMascot({ size = 120, bob = false, mood = 'normal', alt = 'Uno, the tracker’s dog mascot', interactive = false }: { size?: number; bob?: boolean; mood?: Mood; alt?: string; interactive?: boolean }) {
   const height = Math.round(size * 564 / 480)
   const image = 'absolute inset-0 size-full max-w-none select-none object-contain'
-  const art = mood === 'happy' ? '/mascot/uno-happy.webp' : '/mascot/uno.webp'
+  const art = '/mascot/uno.webp'
   const [barking, setBarking] = useState(false)
   const [cheering, setCheering] = useState(false)
   const [petting, setPetting] = useState(false)
   const [peek] = useState(() => interactive && !peeked)
   const [now, setNow] = useState(() => Date.now())
+  const [grin, setGrin] = useState(false)
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined)
   const petted = useRef(false)
   const asleep = interactive && isNight(now) && now >= awakeUntil && !barking && !cheering && !petting
@@ -125,6 +126,17 @@ export function UnoMascot({ size = 120, bob = false, mood = 'normal', alt = 'Uno
     return () => clearTimeout(done)
   }, [cheering])
 
+  // Kapag masaya ang mood, dilat pa rin siya at paminsan-minsan lang ngumingiting nakapikit.
+  useEffect(() => {
+    if (mood !== 'happy') return
+    let close: ReturnType<typeof setTimeout>
+    const repeat = setInterval(() => {
+      setGrin(true)
+      close = setTimeout(() => setGrin(false), 1500)
+    }, 10_000)
+    return () => { clearInterval(repeat); clearTimeout(close); setGrin(false) }
+  }, [mood])
+
   // Himas: hawakan nang matagal ang ulo.
   const press = (event: PointerEvent<HTMLButtonElement>) => {
     petted.current = false
@@ -145,7 +157,7 @@ export function UnoMascot({ size = 120, bob = false, mood = 'normal', alt = 'Uno
     setBarking(true)
   }
 
-  const smiling = petting || cheering
+  const smiling = petting || cheering || grin
 
   const layer = (src: string, clipPath: string, className = '') =>
     // eslint-disable-next-line @next/next/no-img-element
@@ -160,7 +172,7 @@ export function UnoMascot({ size = 120, bob = false, mood = 'normal', alt = 'Uno
         {layer(art, HEAD)}
         {smiling && layer('/mascot/uno-happy.webp', HEAD)}
         {asleep && layer('/mascot/uno-blink.webp', HEAD)}
-        {mood === 'normal' && !smiling && !asleep && layer('/mascot/uno-blink.webp', HEAD, 'uno-blink opacity-0')}
+        {!smiling && !asleep && layer('/mascot/uno-blink.webp', HEAD, 'uno-blink opacity-0')}
         <svg aria-hidden="true" viewBox="0 0 480 564" className="uno-mouth absolute inset-0 size-full opacity-0">
           <path d="M184 340 Q197 322 216 319 Q237 322 254 342 Q248 378 219 380 Q190 376 184 340Z" fill="#4a211c" stroke="#35201a" strokeWidth="5" strokeLinejoin="round" />
           <path d="M197 362 Q218 342 241 363 Q232 376 219 376 Q205 375 197 362Z" fill="#e8838a" />

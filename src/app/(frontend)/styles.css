@@ -150,3 +150,10 @@
 .uno-asleep .uno-head { animation: none; transform: translateY(3px) rotate(5deg); }
 .uno-asleep :is(.uno-ear-left, .uno-ear-right) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .uno-peek, .uno-hop, .uno-z, .uno-petting .uno-head, .uno-asleep .uno-breathe, .uno-blink, .uno-bob, .uno-breathe, .uno-head, .uno-jolt, .uno-mouth, .uno-woof, .uno-barking :is(.uno-jolt, .uno-mouth), .uno-ear-left, .uno-ear-right, .uno-barking :is(.uno-ear-left, .uno-ear-right) { animation: none; } }
+
+/* Apoy ng streak */
+@keyframes uno-flame { 0%, 100% { transform: scale(1) rotate(0); } 25% { transform: scale(.95, 1.08) rotate(-2deg); } 50% { transform: scale(1.04, .96) rotate(1deg); } 75% { transform: scale(.97, 1.05) rotate(2deg); } }
+@keyframes uno-flame-core { 0%, 100% { transform: scale(1); } 50% { transform: scale(.85, 1.12); } }
+.uno-flame { animation: uno-flame 1s ease-in-out infinite; transform-origin: 12px 22px; }
+.uno-flame-core { animation: uno-flame-core 1s ease-in-out infinite; transform-origin: 12px 21px; }
+@media (prefers-reduced-motion: reduce) { .uno-flame, .uno-flame-core { animation: none; } }

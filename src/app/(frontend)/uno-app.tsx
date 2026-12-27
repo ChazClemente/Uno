@@ -8,7 +8,7 @@ import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming,
 import { prepareReceipt, receiptFields } from '@/lib/uno-tools'
 import { statementOptions, statementPeriod, type StatementKind } from '@/lib/uno-reports'
 import { defaultInbox, defaultWorkspaces, inboxItems, newProfile, profileLimit, readWorkspaces, storageKey, type Inbox, type LocalProfile, type LocalWorkspaces } from '@/lib/uno-local'
-import { DatePicker, Dialog, Icon, MotionValue, WalletArt, input, outline, primary, surface, type IconName } from './uno-ui'
+import { DatePicker, Dialog, Icon, MotionValue, WalletArt, input, outline, primary, surface, type IconName, StreakFlame } from './uno-ui'
 import { Accounts, Budgets, SpendingSnapshot, MonthlyReport, StreakCard } from './uno-insights'
 import { Settings, type SettingsPage } from './uno-settings'
 import { Notifications, Profiles } from './uno-workspace'
@@ -774,7 +774,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <button type="button" className="inline-flex min-h-11 items-center rounded-xl" aria-label="Uno home" onClick={() => go('Home')}><Logo compact={currentStreak !== null} /></button>
           {currentStreak !== null && <button type="button" aria-label={`Logging streak: ${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`} aria-haspopup="dialog" onClick={() => setModal({ kind: 'streak' })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-[var(--uno-panel,white)] px-2.5 text-sm font-extrabold tabular-nums hover:bg-paper">
-            <span key={currentStreak} className="text-coral-ink motion-safe:animate-uno-accent"><Icon name="flame" size={17} /></span><MotionValue>{currentStreak}</MotionValue>
+            <span key={currentStreak} className="motion-safe:animate-uno-accent"><StreakFlame days={currentStreak} size={19} /></span><MotionValue>{currentStreak}</MotionValue>
           </button>}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { categories, dayObject, humanDay, money, periodStart, shiftDay, toDay, totals, type Entry, type Period } from '@/lib/uno'
 import { monthSpans, spanTotals, weekSpans, yearSpans, type ReportView } from '@/lib/uno-reports'
 import { budgetNames, cycleFor, minor, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
-import { Icon, MotionValue, input, outline, primary, surface } from './uno-ui'
+import { Icon, MotionValue, input, outline, primary, surface, flameColor, StreakFlame } from './uno-ui'
 
 const chartColors = ['#53bd95','#82a3f6','#efab85','#c396ed','#e6c563']
 const chartBar = 'origin-bottom motion-safe:animate-uno-bar motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-uno-out'
@@ -62,7 +62,7 @@ function DashboardChart({ rows, day, prefs }: { rows:Entry[]; day:string; prefs:
 }
 export function StreakCard({ entries, day, goal }: { entries:Entry[];day:string;goal:number }) {
   const s=streaks(entries,day)
-  return <div className={`${surface} flex flex-wrap items-center gap-3 p-4`}><span className="grid size-11 place-items-center rounded-xl bg-[#ffedda] text-[#824326]"><Icon name="flame" size={22} /></span><div className="flex-1"><p className="text-sm font-extrabold">{s.current}-day logging streak</p><p className="mt-1 text-sm text-muted">Best: {s.best} days · Goal: {goal} days</p></div><div className="flex gap-1" aria-label="Last seven logging days">{Array.from({length:7},(_,i)=>shiftDay(day,i-6)).map(date=><span aria-label={`${humanDay(date)}: ${s.days.includes(date) ? 'logged' : 'no transactions'}`} role="img" key={date} className={`size-3 rounded-full border border-line ${s.days.includes(date)? 'bg-[var(--uno-accent)]' : 'bg-paper'}`} />)}</div></div>
+  return <div className={`${surface} flex flex-wrap items-center gap-3 p-4`}><span className="grid size-11 place-items-center rounded-xl" style={{ backgroundColor: `${flameColor(s.current)}22` }}><StreakFlame days={s.current} size={28} /></span><div className="flex-1"><p className="text-sm font-extrabold">{s.current}-day logging streak</p><p className="mt-1 text-sm text-muted">Best: {s.best} days · Goal: {goal} days</p></div><div className="flex gap-1" aria-label="Last seven logging days">{Array.from({length:7},(_,i)=>shiftDay(day,i-6)).map(date=><span aria-label={`${humanDay(date)}: ${s.days.includes(date) ? 'logged' : 'no transactions'}`} role="img" key={date} className={`size-3 rounded-full border border-line ${s.days.includes(date)? 'bg-[var(--uno-accent)]' : 'bg-paper'}`} />)}</div></div>
 }
 export function Budgets({ entries, day, prefs, edit, open }: { entries:Entry[];day:string;prefs:Preferences;edit?:(budgets: Preferences['budgets'])=>void;open?:()=>void }) {
   const [editing,setEditing]=useState(false)
