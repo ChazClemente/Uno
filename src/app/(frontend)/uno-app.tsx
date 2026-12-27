@@ -1,6 +1,6 @@
 'use client'
 
-import { Splash, UnoFace, UnoTip } from './uno-mascot'
+import { cheerUno, Splash, UnoFace, UnoTip } from './uno-mascot'
 import { unoTip } from '@/lib/uno-tips'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
@@ -712,6 +712,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     const entry: Entry = account ? (await post<{ entry: Entry }>({ action: 'save', ...data, id })).entry : { ...data, id: id ?? crypto.randomUUID() }
     updateEntries((items) => order(id != null ? items.map((item) => item.id === id ? entry : item) : [entry, ...items]))
     close(); vibrate(); notify(sample ? 'Updated in this sample session.' : 'Transaction saved.')
+    if (id == null) cheerUno()
   }
   async function remove(id: Entry['id']) {
     if (account) await post({ action: 'delete', id })
