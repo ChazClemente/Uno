@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
 import { prepareReceipt, receiptFields } from '@/lib/uno-tools'
+import { statementOptions, statementPeriod, type StatementKind } from '@/lib/uno-reports'
 import { defaultInbox, defaultWorkspaces, inboxItems, newProfile, profileLimit, readWorkspaces, storageKey, type Inbox, type LocalProfile, type LocalWorkspaces } from '@/lib/uno-local'
 import { DatePicker, Dialog, Icon, MotionValue, WalletArt, input, outline, primary, surface, type IconName } from './uno-ui'
 import { Accounts, Budgets, SpendingSnapshot, MonthlyReport, StreakCard } from './uno-insights'
@@ -25,7 +26,7 @@ const navigation = [
 ] as const
 type Screen = typeof navigation[number]['title'] | 'Budgets' | 'Accounts' | 'Notifications'
 type Account = { email: string }
-type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' } | { kind: 'flow'; flow: 'withdrawal' | 'expense' }
+type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' } | { kind: 'flow'; flow: 'withdrawal' | 'expense'; scope?: 'range' }
 type Loaded = { account: Account | null; entries: Entry[]; preferences?: Preferences; inbox?: Inbox }
 
 const samples = (day: string): Entry[] => [
@@ -75,6 +76,14 @@ async function load(): Promise<Loaded> {
   return response.json()
 }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+
+function RangePicker({ kind, value, options, setKind, setValue }: { kind: StatementKind; value: string; options: { value: string; label: string }[]; setKind: (kind: StatementKind) => void; setValue: (value: string) => void }) {
+  return <div className={`${surface} space-y-2.5 p-3`}>
+    <div role="group" aria-label="Analytics range" className="grid grid-cols-3 gap-1 rounded-xl bg-paper p-1">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => setKind(item)}
+      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
+    <select aria-label={`${kind} to show`} className={`${input} w-full`} value={value} onChange={event => setValue(event.target.value)}>{options.map((option, i) => <option key={option.value} value={option.value}>{option.label}{i === 0 ? ' (current)' : ''}</option>)}</select>
+  </div>
+}
 
 function Periods({ value, change }: { value: Period; change: (period: Period) => void }) {
   return <div role="group" aria-label="Summary period" className="grid grid-cols-4 gap-0.5 rounded-[14px] border border-line bg-paper p-1 sm:inline-grid">
@@ -425,6 +434,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const [entered, setEntered] = useState(false)
   const [view, setView] = useState<Screen>('Home')
   const [period, setPeriod] = useState<Period>('This Month')
+  const [analyticsRange, setAnalyticsRange] = useState<{ kind: StatementKind; pick: string }>({ kind: 'Month', pick: '' })
   const [cloudAccount, setCloudAccount] = useState<Account | null>(null)
   const [accountReady, setAccountReady] = useState(false)
   const [cloudEntries, setCloudEntries] = useState<Entry[]>([])
@@ -653,6 +663,13 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const balance = totals(entries)
   const subset = entries.filter((entry) => entry.day >= periodStart(period, day) && entry.day <= day)
   const summary = totals(subset)
+  const rangeOptions = statementOptions(analyticsRange.kind, day, entries)
+  const rangePick = rangeOptions.some(option => option.value === analyticsRange.pick) ? analyticsRange.pick : rangeOptions[0].value
+  const rangeInfo = statementPeriod(analyticsRange.kind, rangePick)
+  const rangeEnd = rangeInfo.end < day ? rangeInfo.end : day
+  const rangeRows = entries.filter(row => row.day >= rangeInfo.start && row.day <= rangeEnd)
+  const rangeSummary = totals(rangeRows)
+  const rangeName = rangePick === rangeOptions[0].value ? `this ${analyticsRange.kind.toLowerCase()}` : rangeInfo.label
   const searchTerms = historyQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const history = entries.filter((entry) => (filter === 'All' || (filter === 'Withdrawals' ? entry.kind === 'withdrawal' : filter === 'Credit card' ? isCard(entry) : filter === 'Expenses' ? entry.kind === 'expense' && !isCard(entry) : false)) && (!range[0] || entry.day >= range[0]) && (!range[1] || entry.day <= range[1]) && searchTerms.every(term => [titleOf(entry), labelOf(entry), entry.notes, entry.accountName, entry.currency, entry.day].join(' ').toLowerCase().includes(term)))
   const historyDate = range.some(Boolean) ? `${range[0] ? humanDay(range[0], { dateStyle: 'medium' }) : 'Any time'} – ${range[1] ? humanDay(range[1], { dateStyle: 'medium' }) : 'Today'}` : ''
@@ -712,6 +729,10 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const summaryCards = <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
     <Flow cashIn amount={summary.withdrawal} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'withdrawal').length} open={() => setModal({ kind: 'flow', flow: 'withdrawal' })} />
     <Flow amount={summary.expense} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'expense' && !isCard(row)).length} open={() => setModal({ kind: 'flow', flow: 'expense' })} />
+  </div>
+  const rangeCards = <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+    <Flow cashIn amount={rangeSummary.withdrawal} decimals={prefs.decimals} count={rangeRows.filter((row) => row.kind === 'withdrawal').length} open={() => setModal({ kind: 'flow', flow: 'withdrawal', scope: 'range' })} />
+    <Flow amount={rangeSummary.expense} decimals={prefs.decimals} count={rangeRows.filter((row) => row.kind === 'expense' && !isCard(row)).length} open={() => setModal({ kind: 'flow', flow: 'expense', scope: 'range' })} />
   </div>
   const subtitle = {
     Home: 'A little clarity for your everyday cash.',
@@ -802,9 +823,10 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No transactions match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
       </>}
       {view === 'Analytics' && <>
-        <div className="space-y-4">{summaryCards}
-          {summary.card > 0 && <p className={`${surface} flex flex-wrap justify-between gap-2 px-5 py-3 text-sm font-bold text-muted`}><span>Credit card this month · not deducted from cash</span><span className="text-ink tabular-nums">{money(summary.card, prefs.decimals)}</span></p>}
-          <MonthlyReport rows={entries} day={day}/><Categories rows={subset} spent={summary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
+        <div className="space-y-4"><RangePicker kind={analyticsRange.kind} value={rangePick} options={rangeOptions} setKind={kind => setAnalyticsRange({ kind, pick: '' })} setValue={pick => setAnalyticsRange({ ...analyticsRange, pick })} />
+          {rangeCards}
+          {rangeSummary.card > 0 && <p className={`${surface} flex flex-wrap justify-between gap-2 px-5 py-3 text-sm font-bold text-muted`}><span>Credit card · {rangeName} · not deducted from cash</span><span className="text-ink tabular-nums">{money(rangeSummary.card, prefs.decimals)}</span></p>}
+          <MonthlyReport rows={entries} day={day}/><Categories rows={rangeRows} spent={rangeSummary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
       </>}
       {view === 'Budgets' && <Budgets entries={entries} day={day} prefs={prefs} edit={budgets=>updatePrefs({budgets})}/>}
       {view === 'Accounts' && <Accounts entries={entries} day={day} prefs={prefs} edit={()=>openSettings('Wallet details')}/>}
@@ -829,8 +851,8 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     {modal?.kind === 'streak' && <Dialog title="Logging streak" subtitle="Record at least one transaction each day to keep your streak going." close={close}><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></Dialog>}
     {modal?.kind === 'flow' && (() => {
       const cashIn = modal.flow === 'withdrawal'
-      const rows = subset.filter(row => cashIn ? row.kind === 'withdrawal' : row.kind === 'expense' && !isCard(row))
-      return <Dialog title={cashIn ? 'Total withdrawn' : 'Total spent'} subtitle={`${period} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
+      const rows = (modal.scope === 'range' ? rangeRows : subset).filter(row => cashIn ? row.kind === 'withdrawal' : row.kind === 'expense' && !isCard(row))
+      return <Dialog title={cashIn ? 'Total withdrawn' : 'Total spent'} subtitle={`${modal.scope === 'range' ? rangeInfo.label : period} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
     })()}
     {modal?.kind === 'quick' && <Dialog title="Quick actions" close={close}>
       <div data-uno-stagger className="grid gap-2">
