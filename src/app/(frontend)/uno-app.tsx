@@ -101,19 +101,38 @@ function Flow({ amount, count, cashIn, decimals, open }: { amount: number; count
 }
 
 function FlowList({ rows, cashIn, decimals }: { rows: Entry[]; cashIn: boolean; decimals: boolean }) {
-  if (!rows.length) return <p className="rounded-xl bg-paper p-3 text-sm text-muted">No transactions in this period yet.</p>
-  const sorted = [...rows].sort((a, b) => b.day.localeCompare(a.day))
+  const [category, setCategory] = useState<Category | null>(null)
+  const [limit, setLimit] = useState(10)
   const perCategory = categories.map(cat => ({ cat, cents: rows.filter(row => row.category === cat).reduce((sum, row) => sum + row.cents, 0) })).filter(item => item.cents > 0)
+  const sorted = (category ? rows.filter(row => row.category === category) : [...rows]).sort((a, b) => b.day.localeCompare(a.day))
+  if (!rows.length) return <p className="rounded-xl bg-paper p-3 text-sm text-muted">No transactions in this period yet.</p>
+  const dayTotals = new Map<string, number>()
+  sorted.forEach(row => dayTotals.set(row.day, (dayTotals.get(row.day) ?? 0) + row.cents))
+  const groups = sorted.slice(0, limit).reduce<{ day: string; items: Entry[] }[]>((all, row) => {
+    const last = all.at(-1)
+    if (last?.day === row.day) last.items.push(row); else all.push({ day: row.day, items: [row] })
+    return all
+  }, [])
+  const dayLabel = (day: string) => `${day === today() ? 'Today · ' : day === shiftDay(today(), -1) ? 'Yesterday · ' : ''}${humanDay(day, { weekday: 'short', month: 'short', day: 'numeric' })}`
+  const left = sorted.length - limit
   return <div>
-    {!cashIn && perCategory.length > 0 && <div className="mb-4 flex flex-wrap gap-1.5">{perCategory.map(item => <span key={item.cat} className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-bold">{item.cat} · {money(item.cents, decimals)}</span>)}</div>}
-    <ul className="grid gap-2">{sorted.map(row => <li key={row.id} className="flex items-start gap-3 rounded-2xl border border-line bg-paper p-3">
-      <div className="w-11 shrink-0 text-center"><p className="text-[11px] font-extrabold uppercase text-muted">{humanDay(row.day, { month: 'short' })}</p><p className="text-xl font-extrabold leading-none tabular-nums">{humanDay(row.day, { day: 'numeric' })}</p></div>
-      <div className="min-w-0 flex-1">
-        <p className="break-words text-sm font-extrabold">{titleOf(row)}</p>
-        <p className="mt-0.5 break-words text-xs font-semibold text-muted">{cashIn ? (row.description || 'ATM withdrawal') : row.category}{row.accountName ? ` · ${row.accountName}` : ''}</p>
+    {!cashIn && perCategory.length > 0 && <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">{perCategory.map(item => <button type="button" key={item.cat} aria-pressed={category === item.cat}
+      onClick={() => { setCategory(category === item.cat ? null : item.cat); setLimit(10) }}
+      className="min-h-9 rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-bold aria-pressed:border-transparent aria-pressed:bg-[var(--uno-accent)] aria-pressed:text-[var(--uno-accent-text)]">{item.cat} · {money(item.cents, decimals)}</button>)}</div>}
+    <div className="grid gap-4">{groups.map(group => <section key={group.day}>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
+        <h3 className="text-xs font-extrabold uppercase tracking-wide text-muted">{dayLabel(group.day)}</h3>
+        <span className="text-xs font-extrabold tabular-nums text-muted">{cashIn ? '+' : '−'}{money(dayTotals.get(group.day) ?? 0, decimals)}</span>
       </div>
-      <p className={`shrink-0 text-sm font-extrabold tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{cashIn ? '+' : '−'}{money(row.cents, decimals)}</p>
-    </li>)}</ul>
+      <ul className="grid gap-2">{group.items.map(row => <li key={row.id} className="flex items-start gap-3 rounded-2xl border border-line bg-paper p-3">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-sm font-extrabold">{titleOf(row)}</p>
+          <p className="mt-0.5 break-words text-xs font-semibold text-muted">{cashIn ? (row.description || 'ATM withdrawal') : row.category}{row.accountName ? ` · ${row.accountName}` : ''}</p>
+        </div>
+        <p className={`shrink-0 text-sm font-extrabold tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{cashIn ? '+' : '−'}{money(row.cents, decimals)}</p>
+      </li>)}</ul>
+    </section>)}</div>
+    {left > 0 && <button type="button" className={`${outline} mt-4 w-full`} onClick={() => setLimit(limit + 10)}>Show {Math.min(10, left)} more · {left} left</button>}
   </div>
 }
 

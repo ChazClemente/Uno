@@ -53,8 +53,8 @@ function DashboardChart({ rows, day, prefs }: { rows:Entry[]; day:string; prefs:
       <ul aria-label="Daily spending in Philippine pesos" className="mt-auto grid grid-cols-7 gap-1 pt-4 sm:gap-2">{daily.map(({ date, spent }) => {
         const label = `${humanDay(date, { weekday: 'long', month: 'short', day: 'numeric' })}: ${money(spent, prefs.decimals)}`
         return <li key={date} title={label} className="min-w-0 text-center"><span className="sr-only">{label}</span>
-          <div aria-hidden="true" className="flex h-[72px] items-end justify-center sm:h-24"><div className={`${chartBar} w-1.5 rounded-full sm:w-2.5 ${spent ? 'bg-[var(--uno-accent)]' : 'bg-line'}`} style={{ height: spent ? `${Math.max(8, spent * 100 / max)}%` : '4px' }} /></div>
-          <span aria-hidden="true" className={`mt-2 block text-xs font-bold ${date === day ? 'text-ink' : 'text-muted'}`}>{humanDay(date, { weekday: 'short' }).slice(0, 1)}</span>
+          <div aria-hidden="true" className="flex h-[72px] items-end justify-center sm:h-24"><div className={`${chartBar} w-1.5 rounded-full sm:w-2.5 ${date === day ? 'bg-[var(--uno-accent)] shadow-[0_0_12px_var(--uno-accent)]' : spent ? 'bg-[var(--uno-accent)] opacity-45' : 'bg-line'}`} style={{ height: spent ? `${Math.max(8, spent * 100 / max)}%` : date === day ? '10px' : '4px' }} /></div>
+          <span aria-hidden="true" className={`mt-2 block text-xs ${date === day ? 'font-extrabold text-ink' : 'font-bold text-muted'}`}>{humanDay(date, { weekday: 'short' }).slice(0, 1)}</span>
         </li>
       })}</ul>
     </>}
