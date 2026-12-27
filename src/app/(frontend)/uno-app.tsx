@@ -26,7 +26,7 @@ const navigation = [
 ] as const
 type Screen = typeof navigation[number]['title'] | 'Budgets' | 'Accounts' | 'Notifications'
 type Account = { email: string }
-type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' } | { kind: 'flow'; flow: 'withdrawal' | 'expense'; scope?: 'range' }
+type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' } | { kind: 'flow'; flow: 'withdrawal' | 'expense' | 'card'; scope?: 'range' | 'month' }
 type Loaded = { account: Account | null; entries: Entry[]; preferences?: Preferences; inbox?: Inbox }
 
 const samples = (day: string): Entry[] => [
@@ -669,6 +669,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const rangeEnd = rangeInfo.end < day ? rangeInfo.end : day
   const rangeRows = entries.filter(row => row.day >= rangeInfo.start && row.day <= rangeEnd)
   const rangeSummary = totals(rangeRows)
+  const rangeCardCount = rangeRows.filter(isCard).length
   const rangeName = rangePick === rangeOptions[0].value ? `this ${analyticsRange.kind.toLowerCase()}` : rangeInfo.label
   const searchTerms = historyQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const history = entries.filter((entry) => (filter === 'All' || (filter === 'Withdrawals' ? entry.kind === 'withdrawal' : filter === 'Credit card' ? isCard(entry) : filter === 'Expenses' ? entry.kind === 'expense' && !isCard(entry) : false)) && (!range[0] || entry.day >= range[0]) && (!range[1] || entry.day <= range[1]) && searchTerms.every(term => [titleOf(entry), labelOf(entry), entry.notes, entry.accountName, entry.currency, entry.day].join(' ').toLowerCase().includes(term)))
@@ -812,7 +813,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         {profile && <p className="mb-3 break-words text-sm font-bold text-muted">{profile.name} · Local profile</p>}
         {(tip => <UnoTip message={tip.message} mood={tip.mood} />)(unoTip(entries, day, profile?.preferred || prefs.preferredName, prefs.decimals))}
         <Balance amount={balance.withdrawal - balance.expense} decimals={prefs.decimals}/>
-        <CardSpending rows={entries} day={day} decimals={prefs.decimals} view={() => { setFilter('Credit card'); go('History') }} />
+        <CardSpending rows={entries} day={day} decimals={prefs.decimals} view={() => setModal({ kind: 'flow', flow: 'card', scope: 'month' })} />
         {prefs.sections.map(({key, enabled})=>enabled && key !== 'budgets' && <div className="mt-5 sm:mt-6" key={key}>{homeParts[key]}</div>)}
       </>}
       {view === 'History' && <>
@@ -825,7 +826,14 @@ export default function Uno({ initialDay }: { initialDay: string }) {
       {view === 'Analytics' && <>
         <div className="space-y-4"><RangePicker kind={analyticsRange.kind} value={rangePick} options={rangeOptions} setKind={kind => setAnalyticsRange({ kind, pick: '' })} setValue={pick => setAnalyticsRange({ ...analyticsRange, pick })} />
           {rangeCards}
-          {rangeSummary.card > 0 && <p className={`${surface} flex flex-wrap justify-between gap-2 px-5 py-3 text-sm font-bold text-muted`}><span>Credit card · {rangeName} · not deducted from cash</span><span className="text-ink tabular-nums">{money(rangeSummary.card, prefs.decimals)}</span></p>}
+          {entries.some(isCard) && <section aria-label="Credit card spending" className={`${surface} p-5`}>
+            <div className="flex items-start justify-between gap-3">
+              <div><h2 className="text-sm font-extrabold uppercase tracking-[.115em] text-muted">Credit card spending</h2>
+                <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><MotionValue>{money(rangeSummary.card, prefs.decimals)}</MotionValue></p>
+                <p className="text-sm text-muted">{rangeName.charAt(0).toUpperCase() + rangeName.slice(1)} · {rangeCardCount} {rangeCardCount === 1 ? 'time' : 'times'} · not deducted from cash</p></div>
+              {rangeCardCount > 0 && <button type="button" className={outline} onClick={() => setModal({ kind: 'flow', flow: 'card', scope: 'range' })}>View</button>}
+            </div>
+          </section>}
           <MonthlyReport rows={entries} day={day}/><Categories rows={rangeRows} spent={rangeSummary.expense} /><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></div>
       </>}
       {view === 'Budgets' && <Budgets entries={entries} day={day} prefs={prefs} edit={budgets=>updatePrefs({budgets})}/>}
@@ -851,8 +859,10 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     {modal?.kind === 'streak' && <Dialog title="Logging streak" subtitle="Record at least one transaction each day to keep your streak going." close={close}><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></Dialog>}
     {modal?.kind === 'flow' && (() => {
       const cashIn = modal.flow === 'withdrawal'
-      const rows = (modal.scope === 'range' ? rangeRows : subset).filter(row => cashIn ? row.kind === 'withdrawal' : row.kind === 'expense' && !isCard(row))
-      return <Dialog title={cashIn ? 'Total withdrawn' : 'Total spent'} subtitle={`${modal.scope === 'range' ? rangeInfo.label : period} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
+      const source = modal.scope === 'range' ? rangeRows : modal.scope === 'month' ? entries.filter(row => row.day.startsWith(day.slice(0, 7)) && row.day <= day) : subset
+      const rows = source.filter(row => modal.flow === 'withdrawal' ? row.kind === 'withdrawal' : modal.flow === 'card' ? isCard(row) : row.kind === 'expense' && !isCard(row))
+      const label = modal.scope === 'range' ? rangeInfo.label : modal.scope === 'month' ? humanDay(day, { month: 'long', year: 'numeric' }) : period
+      return <Dialog title={cashIn ? 'Total withdrawn' : modal.flow === 'card' ? 'Credit card spending' : 'Total spent'} subtitle={`${label} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
     })()}
     {modal?.kind === 'quick' && <Dialog title="Quick actions" close={close}>
       <div data-uno-stagger className="grid gap-2">
