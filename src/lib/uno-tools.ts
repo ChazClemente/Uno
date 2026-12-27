@@ -1,4 +1,4 @@
-import { categories, humanDay, parseEntry, totals, validDay, type Entry, type EntryData } from './uno'
+import { categories, humanDay, isCard, originalMoney, parseEntry, today, totals, validDay, type Entry, type EntryData } from './uno'
 
 export function download(name: string, data: string, type: string) {
   const url = URL.createObjectURL(new Blob([data], { type }))
@@ -69,30 +69,141 @@ export function decodeBackup(text: string, csv: boolean): EntryData[] {
   })
 }
 
+// Helvetica / Helvetica-Bold advance widths for ASCII 32..126 (1/1000 em), so text can be aligned and truncated.
+const reg = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584]
+const bold = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584]
+const ascii = (x: string) => x.normalize('NFKD').replace(/[^\x20-\x7E]/g, '')
+const pdfText = (x: string) => ascii(x).replace(/[\\()]/g, '\\$&')
+const textWidth = (x: string, size: number, strong = false) => [...ascii(x)].reduce((sum, c) => sum + (strong ? bold : reg)[c.charCodeAt(0) - 32], 0) * size / 1000
+const fitText = (x: string, size: number, max: number, strong = false) => {
+  let t = ascii(x)
+  if (textWidth(t, size, strong) <= max) return t
+  while (t.length > 1 && textWidth(`${t}...`, size, strong) > max) t = t.slice(0, -1)
+  return `${t.trimEnd()}...`
+}
+const rgb = (hex: string) => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ')
+
+class PdfPage {
+  ops: string[] = []
+  rect(x: number, top: number, w: number, h: number, fill: string) { this.ops.push(`${rgb(fill)} rg ${x} ${792 - top - h} ${w} ${h} re f`) }
+  line(x1: number, top: number, x2: number, color: string) { this.ops.push(`${rgb(color)} RG 0.6 w ${x1} ${792 - top} m ${x2} ${792 - top} l S`) }
+  text(x: number, top: number, value: string, size: number, color: string, opts: { strong?: boolean; align?: 'left' | 'right' | 'center' } = {}) {
+    const w = textWidth(value, size, opts.strong)
+    const left = opts.align === 'right' ? x - w : opts.align === 'center' ? x - w / 2 : x
+    this.ops.push(`BT /${opts.strong ? 'F2' : 'F1'} ${size} Tf ${rgb(color)} rg ${left.toFixed(2)} ${(792 - top).toFixed(2)} Td (${pdfText(value)}) Tj ET`)
+  }
+}
+
 export function statementPdf(entries: Entry[], day: string, sample: boolean) {
   const month = day.slice(0, 7)
-  const rows = entries.filter(row => row.day.startsWith(month) && row.day <= day)
+  const rows = entries.map((row, index) => ({ row, index })).filter(({ row }) => row.day.startsWith(month) && row.day <= day)
+    .sort((a, b) => a.row.day.localeCompare(b.row.day) || b.index - a.index).map(({ row }) => row)
   const sum = totals(rows)
   const balance = totals(entries.filter(row => row.day <= day))
-  const php = (x: number) => `PHP ${(x / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  const lines = [
-    `Uno / Monthly Statement${sample ? ' (Sample data)' : ''}`, humanDay(day, { month:'long', year:'numeric' }), '',
-    `Withdrawals this month: ${php(sum.withdrawal)}`, `Expenses this month: ${php(sum.expense)}`,
-    `Net movement this month: ${php(sum.withdrawal - sum.expense)}`, `Cash on hand as of ${day}: ${php(balance.withdrawal - balance.expense)}`, '',
-    'Spending by category', ...categories.map(cat => `${cat}: ${php(totals(rows.filter(row => row.category === cat)).expense)}`), '',
-    `Credit card spending: ${php(sum.card)}`, '',
-    `${rows.length} transactions. All totals are in Philippine pesos.`,
+  const cash = balance.withdrawal - balance.expense
+  const net = sum.withdrawal - sum.expense
+  const num = (x: number) => (Math.abs(x) / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const php = (x: number) => `${x < 0 ? '-' : ''}PHP ${num(x)}`
+  const ink = '#22233c', muted = '#6b6f85', green = '#1f7a4f', coral = '#b6402f', brand = '#143a28', mint = '#8de7b6', soft = '#f1f5f3'
+  const monthLabel = humanDay(day, { month: 'long', year: 'numeric' })
+  const pages: PdfPage[] = []
+  const add = () => { const page = new PdfPage(); pages.push(page); return page }
+  let page = add()
+
+  // Header band
+  page.rect(0, 0, 612, 104, brand); page.rect(0, 104, 612, 4, mint)
+  page.text(40, 56, 'uno', 30, '#ffffff', { strong: true })
+  page.text(40 + textWidth('uno', 30, true), 56, '.', 30, mint, { strong: true })
+  page.text(40, 78, `Monthly Statement${sample ? '  |  SAMPLE DATA' : ''}`, 11, '#a8dfb8')
+  page.text(572, 52, monthLabel, 20, '#ffffff', { strong: true, align: 'right' })
+  page.text(572, 72, `${humanDay(`${month}-01`, { month: 'short', day: 'numeric' })} - ${humanDay(day, { month: 'short', day: 'numeric', year: 'numeric' })}`, 10, '#a8dfb8', { align: 'right' })
+  page.text(572, 88, `Generated ${humanDay(today(), { month: 'short', day: 'numeric', year: 'numeric' })}`, 9, '#a8dfb8', { align: 'right' })
+
+  // Summary cards
+  const cards: [string, string, string][] = [
+    ['WITHDRAWALS', php(sum.withdrawal), green], ['EXPENSES (CASH)', php(sum.expense), coral],
+    ['NET MOVEMENT', `${net > 0 ? '+' : ''}${php(net)}`, net < 0 ? coral : green], [`CASH ON HAND`, php(cash), cash < 0 ? coral : ink],
   ]
-  const encode = (x: string) => x.normalize('NFKD').replace(/[^\x20-\x7E]/g,'').replace(/[\\()]/g,'\\$&')
-  const stream = `BT /F1 12 Tf 17 TL 50 738 Td ${lines.map((line,i) => `${i ? 'T* ' : ''}(${encode(line)}) Tj`).join('\n')} ET`
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`]
+  const cardW = (532 - 30) / 4
+  cards.forEach(([label, value, color], i) => {
+    const x = 40 + i * (cardW + 10)
+    page.rect(x, 130, cardW, 58, soft); page.rect(x, 130, 3, 58, color)
+    page.text(x + 12, 150, label, 7.5, muted, { strong: true })
+    page.text(x + 12, 173, fitText(value, 13, cardW - 20, true), 13, color, { strong: true })
+  })
+  page.text(40, 204, `Cash on hand is as of ${humanDay(day, { month: 'long', day: 'numeric', year: 'numeric' })} (all withdrawals minus all cash expenses).`, 8, muted)
+  let y = 222
+  if (sum.card > 0) {
+    page.rect(40, y, 532, 28, '#fbf5e4')
+    page.text(52, y + 18, 'Credit card spending this month (not deducted from cash)', 9.5, '#6b5413', { strong: true })
+    page.text(560, y + 18, php(sum.card), 10.5, '#6b5413', { strong: true, align: 'right' })
+    y += 42
+  } else y += 6
+
+  // Spending by category
+  page.text(40, y + 10, 'Spending by category', 13, ink, { strong: true }); y += 24
+  const byCategory = categories.map(cat => ({ cat, ...totals(rows.filter(row => row.category === cat)) }))
+  const topCash = Math.max(1, ...byCategory.map(x => x.expense))
+  page.rect(40, y, 532, 20, brand)
+  page.text(52, y + 13.5, 'CATEGORY', 7.5, '#ffffff', { strong: true }); page.text(448, y + 13.5, 'CASH', 7.5, '#ffffff', { strong: true, align: 'right' })
+  page.text(560, y + 13.5, 'CREDIT CARD', 7.5, '#ffffff', { strong: true, align: 'right' }); y += 20
+  byCategory.forEach((item, i) => {
+    if (i % 2 === 0) page.rect(40, y, 532, 22, soft)
+    page.text(52, y + 15, item.cat, 9.5, ink, { strong: true })
+    page.rect(150, y + 7, 200, 8, '#dfe6e2')
+    if (item.expense) page.rect(150, y + 7, Math.max(2, 200 * item.expense / topCash), 8, coral)
+    page.text(448, y + 15, num(item.expense), 9.5, item.expense ? ink : muted, { align: 'right' })
+    page.text(560, y + 15, num(item.card), 9.5, item.card ? ink : muted, { align: 'right' }); y += 22
+  })
+  y += 24
+
+  // Transactions
+  const footerTop = 756
+  const tableHead = (target: PdfPage, top: number) => {
+    target.rect(40, top, 532, 20, brand)
+    ;[['DATE', 52, 'left'], ['DESCRIPTION', 118, 'left'], ['CATEGORY', 330, 'left'], ['TYPE', 418, 'left']].forEach(([label, x, align]) => target.text(x as number, top + 13.5, label as string, 7.5, '#ffffff', { strong: true, align: align as 'left' }))
+    target.text(560, top + 13.5, 'AMOUNT (PHP)', 7.5, '#ffffff', { strong: true, align: 'right' })
+    return top + 20
+  }
+  if (y > footerTop - 90) { page = add(); y = 48 }
+  page.text(40, y + 10, `Transactions (${rows.length})`, 13, ink, { strong: true }); y += 24
+  if (!rows.length) page.text(40, y + 12, 'No transactions this month.', 10, muted)
+  else y = tableHead(page, y)
+  rows.forEach((row, i) => {
+    if (y + 22 > footerTop - 8) { page = add(); page.text(40, 40, `uno. Monthly Statement - ${monthLabel} (continued)`, 9, muted, { strong: true }); y = tableHead(page, 52) }
+    if (i % 2 === 0) page.rect(40, y, 532, 22, soft)
+    const withdrawal = row.kind === 'withdrawal'
+    const card = isCard(row)
+    const title = withdrawal ? (row.bank || 'ATM withdrawal') : row.description
+    const extra = [withdrawal ? row.description : '', originalMoney(row)].filter(Boolean).join(' - ')
+    page.text(52, y + 14.5, humanDay(row.day, { month: 'short', day: 'numeric', year: 'numeric' }), 9, ink)
+    page.text(118, y + 14.5, fitText(extra ? `${title} (${extra})` : title, 9, 200, true), 9, ink, { strong: true })
+    page.text(330, y + 14.5, withdrawal ? '-' : row.category ?? '-', 9, muted)
+    page.text(418, y + 14.5, withdrawal ? 'Withdrawal' : card ? 'Credit card' : 'Cash', 9, muted)
+    page.text(560, y + 14.5, `${withdrawal ? '+' : '-'}${num(row.cents)}`, 9.5, withdrawal ? green : coral, { strong: true, align: 'right' })
+    y += 22
+  })
+  if (rows.length) page.line(40, y + 1, 572, '#c9d3ce')
+
+  // Footers
+  pages.forEach((target, i) => {
+    target.line(40, footerTop + 4, 572, '#d6ddd9')
+    target.text(40, footerTop + 18, 'Uno - A little clarity for your everyday cash. All amounts are in Philippine pesos (PHP).', 8, muted)
+    target.text(572, footerTop + 18, `Page ${i + 1} of ${pages.length}`, 8, muted, { align: 'right' })
+  })
+
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']
+  pages.forEach((target, i) => {
+    const stream = target.ops.join('\n')
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`)
+  })
   let pdf = '%PDF-1.4\n'
-  const offsets = objects.map((object,i) => { const offset=pdf.length; pdf += `${i+1} 0 obj\n${object}\nendobj\n`; return offset })
+  const offsets = objects.map((object, i) => { const offset = pdf.length; pdf += `${i + 1} 0 obj\n${object}\nendobj\n`; return offset })
   const start = pdf.length
-  pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.map(offset => `${String(offset).padStart(10,'0')} 00000 n \n`).join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`
-  download(`uno-statement-${month}.pdf`,pdf,'application/pdf')
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`
+  download(`uno-statement-${month}.pdf`, pdf, 'application/pdf')
 }
 
 const monthNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']

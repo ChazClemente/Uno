@@ -25,7 +25,7 @@ const navigation = [
 ] as const
 type Screen = typeof navigation[number]['title'] | 'Budgets' | 'Accounts' | 'Notifications'
 type Account = { email: string }
-type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' }
+type Modal = { kind: 'editor'; entry?: Entry; initialKind?: EntryData['kind']; scan?: boolean } | { kind: 'details' | 'delete'; entry: Entry } | { kind: 'range' | 'auth' | 'streak' | 'quick' } | { kind: 'flow'; flow: 'withdrawal' | 'expense' }
 type Loaded = { account: Account | null; entries: Entry[]; preferences?: Preferences; inbox?: Inbox }
 
 const samples = (day: string): Entry[] => [
@@ -89,8 +89,8 @@ function Heading({ title, description, children }: { title: string; description:
   </div>
 }
 
-function Flow({ amount, count, cashIn, decimals }: { amount: number; count: number; cashIn?: boolean; decimals: boolean }) {
-  return <article className={`${surface} relative flex min-w-0 flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-5`}>
+function Flow({ amount, count, cashIn, decimals, open }: { amount: number; count: number; cashIn?: boolean; decimals: boolean; open?: () => void }) {
+  return <article {...(open ? { role: 'button', tabIndex: 0, 'aria-label': `${cashIn ? 'Total withdrawn' : 'Total spent'}: view transactions`, onClick: open, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } } } : {})} className={`${surface} relative flex min-w-0 flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-5 ${open ? 'cursor-pointer transition-transform active:scale-[.985] focus-visible:outline-2 focus-visible:outline-offset-2' : ''}`}>
     <span className={`grid size-11 shrink-0 place-items-center rounded-[14px] sm:size-12 ${cashIn ? 'bg-[#e3f4dc] text-[#215f45]' : 'bg-[#fce8e3] text-[#a33e32]'}`}><Icon name={cashIn ? 'downLeft' : 'upRight'} size={23} /></span>
     <div className="min-w-0">
       <p className="text-sm font-bold text-muted">{cashIn ? 'Total withdrawn' : 'Total spent'}</p>
@@ -98,6 +98,23 @@ function Flow({ amount, count, cashIn, decimals }: { amount: number; count: numb
     </div>
     <span className="mt-auto text-xs font-bold text-muted sm:ml-auto sm:mt-0 sm:rounded-full sm:bg-paper sm:px-2.5 sm:py-1">{count} {count === 1 ? 'time' : 'times'}</span>
   </article>
+}
+
+function FlowList({ rows, cashIn, decimals }: { rows: Entry[]; cashIn: boolean; decimals: boolean }) {
+  if (!rows.length) return <p className="rounded-xl bg-paper p-3 text-sm text-muted">No transactions in this period yet.</p>
+  const sorted = [...rows].sort((a, b) => b.day.localeCompare(a.day))
+  const perCategory = categories.map(cat => ({ cat, cents: rows.filter(row => row.category === cat).reduce((sum, row) => sum + row.cents, 0) })).filter(item => item.cents > 0)
+  return <div>
+    {!cashIn && perCategory.length > 0 && <div className="mb-4 flex flex-wrap gap-1.5">{perCategory.map(item => <span key={item.cat} className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-bold">{item.cat} · {money(item.cents, decimals)}</span>)}</div>}
+    <ul className="grid gap-2">{sorted.map(row => <li key={row.id} className="flex items-start gap-3 rounded-2xl border border-line bg-paper p-3">
+      <div className="w-11 shrink-0 text-center"><p className="text-[11px] font-extrabold uppercase text-muted">{humanDay(row.day, { month: 'short' })}</p><p className="text-xl font-extrabold leading-none tabular-nums">{humanDay(row.day, { day: 'numeric' })}</p></div>
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-sm font-extrabold">{titleOf(row)}</p>
+        <p className="mt-0.5 break-words text-xs font-semibold text-muted">{cashIn ? (row.description || 'ATM withdrawal') : row.category}{row.accountName ? ` · ${row.accountName}` : ''}</p>
+      </div>
+      <p className={`shrink-0 text-sm font-extrabold tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{cashIn ? '+' : '−'}{money(row.cents, decimals)}</p>
+    </li>)}</ul>
+  </div>
 }
 
 function Balance({ amount, decimals }: { amount: number; decimals:boolean }) {
@@ -674,8 +691,8 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     catch (cause) { notify(message(cause)) } finally { setBusy(false) }
   }
   const summaryCards = <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-    <Flow cashIn amount={summary.withdrawal} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'withdrawal').length} />
-    <Flow amount={summary.expense} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'expense' && !isCard(row)).length} />
+    <Flow cashIn amount={summary.withdrawal} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'withdrawal').length} open={() => setModal({ kind: 'flow', flow: 'withdrawal' })} />
+    <Flow amount={summary.expense} decimals={prefs.decimals} count={subset.filter((row) => row.kind === 'expense' && !isCard(row)).length} open={() => setModal({ kind: 'flow', flow: 'expense' })} />
   </div>
   const subtitle = {
     Home: 'A little clarity for your everyday cash.',
@@ -791,6 +808,11 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     {modal?.kind === 'editor' && <Editor existing={modal.entry} initialKind={modal.initialKind} scan={modal.scan} prefs={prefs} rows={entries} currentDay={day} save={save} close={close} />}
     {modal?.kind === 'auth' && <Auth close={close} done={signedIn} />}
     {modal?.kind === 'streak' && <Dialog title="Logging streak" subtitle="Record at least one transaction each day to keep your streak going." close={close}><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></Dialog>}
+    {modal?.kind === 'flow' && (() => {
+      const cashIn = modal.flow === 'withdrawal'
+      const rows = subset.filter(row => cashIn ? row.kind === 'withdrawal' : row.kind === 'expense' && !isCard(row))
+      return <Dialog title={cashIn ? 'Total withdrawn' : 'Total spent'} subtitle={`${period} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
+    })()}
     {modal?.kind === 'quick' && <Dialog title="Quick actions" close={close}>
       <div data-uno-stagger className="grid gap-2">
         {enabledShortcuts.map(({key})=><button type="button" key={key} className={`${outline} justify-start!`} onClick={()=>{close();shortcutsActions[key]()}}><Icon name={shortcutIcons[key]} size={17}/>{shortcuts[key]}</button>)}
