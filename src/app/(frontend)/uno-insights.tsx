@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { categories, dayObject, humanDay, money, periodStart, shiftDay, toDay, totals, type Entry, type Period } from '@/lib/uno'
+import { monthSpans, spanTotals, weekSpans, yearSpans, type ReportView } from '@/lib/uno-reports'
 import { budgetNames, cycleFor, minor, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
 import { Icon, MotionValue, input, outline, primary, surface } from './uno-ui'
 
@@ -83,18 +84,36 @@ export function Budgets({ entries, day, prefs, edit, open }: { entries:Entry[];d
     </ul>}
   </section>
 }
+const reportViews: ReportView[] = ['Weeks', 'Months', 'Year']
 export function MonthlyReport({ rows, day }: { rows:Entry[];day:string }) {
-  const date=dayObject(day)
-  const months=Array.from({length:6},(_,i)=>toDay(new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+i-5,1))))
-  const data=months.map(month=>({month,...totals(rows.filter(x=>x.day.startsWith(month.slice(0,7))))}))
-  const current=data[5], last=data[4], diff=current.expense-last.expense
+  const [view,setView]=useState<ReportView>('Months')
+  const [months,setMonths]=useState<6|12>(6)
+  const thisYear=+day.slice(0,4)
+  const firstYear=Math.min(thisYear,...rows.map(x=>+x.day.slice(0,4)))
+  const [pickedYear,setYear]=useState(thisYear)
+  const year=Math.min(thisYear,Math.max(firstYear,pickedYear))
+  const spans=view==='Weeks'?weekSpans(day,8):view==='Months'?monthSpans(day,months):yearSpans(year)
+  const data=spans.map(span=>({span,...spanTotals(rows,span)}))
   const cap=Math.max(1,...data.flatMap(x=>[x.withdrawal,x.expense]))
+  const unit=view==='Weeks'?'week':'month'
+  const ref=view==='Year'?String(year-1):`last ${unit}`
+  const now=view==='Year'?spanTotals(rows,{start:`${year}-01-01`,end:year===thisYear?day:`${year}-12-31`}):data[data.length-1]
+  const before=view==='Year'?spanTotals(rows,{start:`${year-1}-01-01`,end:year===thisYear?`${year-1}${day.slice(4)}`:`${year-1}-12-31`}):data[data.length-2]
+  const diff=now.expense-before.expense
+  const note=view==='Year'?(year===thisYear?`Year to date compared with the same days of ${year-1}.`:`All of ${year} compared with all of ${year-1}.`):`This ${unit} to date compared with all of last ${unit}.`
+  const description=view==='Weeks'?'Cash in and cash out over the last eight weeks (Monday to Sunday).':view==='Months'?`Cash in and cash out over the last ${months===6?'six':'twelve'} calendar months.`:`Cash in and cash out by month in ${year}.`
+  const seg=(active:boolean)=>`min-h-11 rounded-[10px] px-2 text-sm font-extrabold ${active?'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]':'text-muted hover:text-ink'}`
   return <section className={`${surface} p-4 sm:p-6`}>
-    <h2 className="text-xl font-extrabold">Reports & insights</h2><p className="mt-1 text-sm text-muted">Cash in and cash out over the last six calendar months.</p>
-    <div className="mt-4 rounded-xl border border-line bg-paper p-3 text-sm"><b>{last.expense || current.expense ? diff===0?'Spending matches last month so far.':`You’ve spent ${money(Math.abs(diff))} ${diff>0?'more':'less'} than last month.`:'Log expenses to compare your months.'}</b><p className="mt-1 text-muted">This month to date compared with all of last month.</p></div>
+    <h2 className="text-xl font-extrabold">Reports & insights</h2><p className="mt-1 text-sm text-muted">{description}</p>
+    <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="group" aria-label="Report range">{reportViews.map(item=><button type="button" key={item} aria-pressed={item===view} className={seg(item===view)} onClick={()=>setView(item)}>{item}</button>)}</div>
+    {view==='Months'&&<div className="mt-2 flex gap-1" role="group" aria-label="Number of months">{([6,12] as const).map(count=><button type="button" key={count} aria-pressed={count===months} className={`${seg(count===months)} px-3`} onClick={()=>setMonths(count)}>{count} months</button>)}</div>}
+    {view==='Year'&&<div className="mt-2 flex items-center justify-between gap-2"><button type="button" aria-label="Previous year" disabled={year<=firstYear} className={`${seg(false)} w-11 disabled:opacity-35`} onClick={()=>setYear(year-1)}>‹</button><b className="text-base tabular-nums">{year}</b><button type="button" aria-label="Next year" disabled={year>=thisYear} className={`${seg(false)} w-11 disabled:opacity-35`} onClick={()=>setYear(year+1)}>›</button></div>}
+    <div className="mt-4 rounded-xl border border-line bg-paper p-3 text-sm"><b>{before.expense || now.expense ? diff===0?`Spending matches ${ref}.`:`You’ve spent ${money(Math.abs(diff))} ${diff>0?'more':'less'} than ${view==='Year'?'in ':''}${ref}.`:`Log expenses to compare your ${view==='Weeks'?'weeks':view==='Months'?'months':'years'}.`}</b><p className="mt-1 text-muted">{note}</p></div>
     <div className="mt-4 flex flex-wrap gap-4 text-sm font-bold"><span>● Withdrawals</span><span className="text-coral-ink">● Spending</span></div>
-    <div className="mt-2 grid grid-cols-6 gap-1 sm:gap-3">{data.map(row=><div key={row.month} className="text-center" title={`${humanDay(row.month,{month:'long'})}: ${money(row.withdrawal)} in, ${money(row.expense)} out`}><div className="flex h-24 items-end justify-center gap-1 rounded-lg bg-paper px-1"><span className={`${chartBar} w-1/2 max-w-7 rounded-t-md bg-[var(--uno-accent)]`} style={{height:`${Math.max(2,100*row.withdrawal/cap)}%`}}/><span className={`${chartBar} w-1/2 max-w-7 rounded-t-md bg-[#ed9785]`} style={{height:`${Math.max(2,100*row.expense/cap)}%`}}/></div><span className="mt-1 block text-xs text-muted">{humanDay(row.month,{month:'short'})}</span></div>)}</div>
-    <details className="mt-3 text-sm"><summary className="flex min-h-11 cursor-pointer items-center font-bold">Show monthly totals</summary><ul>{data.map(row=><li className="flex flex-wrap justify-between gap-1 border-t border-line py-2" key={row.month}><b>{humanDay(row.month,{month:'short',year:'numeric'})}</b><span>{money(row.withdrawal)} in · {money(row.expense)} out</span></li>)}</ul></details>
+    <div className="mt-2 grid gap-1 sm:gap-3" style={{gridTemplateColumns:`repeat(${data.length},minmax(0,1fr))`}}>{data.map(row=><div key={row.span.start} className="text-center" title={`${row.span.long}: ${money(row.withdrawal)} in, ${money(row.expense)} out`}><div className="flex h-24 items-end justify-center gap-0.5 rounded-lg bg-paper px-0.5 sm:gap-1 sm:px-1"><span className={`${chartBar} w-1/2 max-w-7 rounded-t-md bg-[var(--uno-accent)]`} style={{height:`${Math.max(2,100*row.withdrawal/cap)}%`}}/><span className={`${chartBar} w-1/2 max-w-7 rounded-t-md bg-[#ed9785]`} style={{height:`${Math.max(2,100*row.expense/cap)}%`}}/></div><span className="mt-1 block text-[10px] leading-tight text-muted sm:text-xs">{row.span.label}</span></div>)}</div>
+    <details className="mt-3 text-sm"><summary className="flex min-h-11 cursor-pointer items-center font-bold">Show {view==='Weeks'?'weekly':'monthly'} totals</summary><ul>
+      {view==='Year'&&<li className="flex flex-wrap justify-between gap-1 border-t border-line py-2"><b>{year} total</b><span>{money(spanTotals(rows,{start:`${year}-01-01`,end:`${year}-12-31`}).withdrawal)} in · {money(spanTotals(rows,{start:`${year}-01-01`,end:`${year}-12-31`}).expense)} out</span></li>}
+      {data.map(row=><li className="flex flex-wrap justify-between gap-1 border-t border-line py-2" key={row.span.start}><b>{row.span.long}</b><span>{money(row.withdrawal)} in · {money(row.expense)} out</span></li>)}</ul></details>
   </section>
 }
 export function Accounts({ entries, prefs, day, edit }: { entries:Entry[];prefs:Preferences;day:string;edit:()=>void }) {

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { budgetNames, colors, cycleFor, homeSections, minor, modes, shortcuts, streakGoals, themes, windows, type Preferences, type SwitchKey } from '@/lib/uno-preferences'
 import { humanDay, money, type Entry, type EntryData } from '@/lib/uno'
 import { decodeBackup, download, entriesCsv, statementPdf } from '@/lib/uno-tools'
-import { Icon, type IconName } from './uno-ui'
+import { statementOptions, statementPeriod, type StatementKind } from '@/lib/uno-reports'
+import { Icon, input, type IconName } from './uno-ui'
 
 export type SettingsPage = 'Settings' | 'Home' | 'Preferences' | 'Quick actions' | 'Import' | 'Wallet details'
 type Set = (patch: Partial<Preferences>) => void
@@ -34,6 +35,19 @@ function Toggle({ label, note, checked, change, disabled }: { label: string; not
 }
 function SwitchRows({ prefs, set, rows }: { prefs: Preferences; set: Set; rows: [SwitchKey, string, string?][] }) {
   return <div className="divide-y divide-line px-4">{rows.map(([key, label, note]) => <div className="py-2" key={key}><Toggle label={label} note={note} checked={prefs[key]} change={() => set({ [key]: !prefs[key] })} /></div>)}</div>
+}
+function Statements({ entries, day, sample }: { entries: Entry[]; day: string; sample: boolean }) {
+  const [kind, setKind] = useState<StatementKind>('Month')
+  const [pick, setPick] = useState('')
+  const options = statementOptions(kind, day, entries)
+  const value = options.some(option => option.value === pick) ? pick : options[0].value
+  return <div>
+    <p className="mb-3 text-sm text-muted">Download withdrawals, expenses, net cash flow and cash on hand for a week, a month or a whole year, with a breakdown and every transaction.</p>
+    <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="group" aria-label="Statement range">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => { setKind(item); setPick('') }}
+      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
+    <label className="block text-sm font-bold">{kind}<select className={`${input} mt-1`} value={value} onChange={event => setPick(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    <button type="button" className={`${accent} mt-3`} onClick={() => statementPdf(entries, day, sample, statementPeriod(kind, value))}><Icon name="download" size={17} /> Download PDF</button>
+  </div>
 }
 function Expand({ icon, label, note, children, open }: { icon: IconName; label: string; note?: string; children: ReactNode; open?: boolean }) {
   return <details open={open} className="group"><summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-3 rounded-[23px] px-4 py-3 hover:bg-paper [&::-webkit-details-marker]:hidden">
@@ -151,7 +165,7 @@ export function Settings({ prefs, set, day, entries, sample, localProfile, page,
   
           </div>
           <div id="files" className="scroll-mt-24 space-y-5">
-            <Group label="Statements"><Expand icon="bill" label="Generate Statement PDF" note="Current calendar month"><p className="mb-3 text-sm text-muted">Download withdrawals, expenses, net cash flow and cash on hand for {humanDay(day,{month:'long',year:'numeric'})}.</p><button className={accent} onClick={()=>statementPdf(entries,day,sample)}><Icon name="download" size={17} /> Download PDF</button></Expand></Group>
+            <Group label="Statements"><Expand icon="bill" label="Generate Statement PDF" note="Week, month or year"><Statements entries={entries} day={day} sample={sample} /></Expand></Group>
             <Group label="Backup & Data">
               <div className="px-4 py-3"><Toggle label="Cloud Sync" note={sample || localProfile ? 'Sign in to sync with Supabase' : 'Connected to Supabase'} checked={!sample && !localProfile} change={()=>{}} disabled /></div>
               <div className="border-y border-line"><Row icon="downLeft" title="Import from other apps" note="Bring in a transaction CSV" action={()=>nav('Import')} /></div>
