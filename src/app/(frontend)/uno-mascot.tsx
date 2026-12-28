@@ -1,6 +1,5 @@
 'use client'
 
-import { SkeletonRows } from './uno-motion'
 // Si Uno, ang Japanese Chin mascot ng app. Humihinga, kumikilos ang ulo at tenga, kumukurap, at tumatahol.
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
@@ -202,7 +201,6 @@ export function Splash() {
     <div className="flex flex-col items-center gap-2">
       <UnoMascot size={190} bob />
       <p className="text-[40px] font-extrabold leading-none tracking-[-.085em]">uno<span className="text-[#655cc1]">.</span></p>
-      <SkeletonRows />
     </div>
   </div>
 }

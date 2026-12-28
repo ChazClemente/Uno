@@ -69,7 +69,8 @@
     [data-uno-reduced] :where(button, summary, input, select, textarea) {
       transition: background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms, filter 150ms, scale 130ms var(--ease-uno-out);
     }
-    [data-uno-reduced="false"] :where(button:not(:disabled, [draggable="true"]), summary):active { scale: .97; }
+    [data-uno-reduced="false"] :where(button:not(:disabled, [draggable="true"]), summary):active { scale: .98; }
+    [data-uno-reduced] dialog[open] { animation: uno-sheet 280ms var(--ease-uno-out) backwards; }
     [data-uno-reduced] dialog[open]::backdrop { animation: uno-backdrop 230ms ease-out backwards; }
     [data-uno-reduced] :where(details[open]) > :not(summary),
     [data-uno-reduced] :where([role="alert"], [data-uno-reveal]:not([hidden])) {

@@ -2,9 +2,7 @@
 
 import { cheerUno, Splash, UnoFace, UnoTip } from './uno-mascot'
 import { unoTip } from '@/lib/uno-tips'
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motion'
-import { Money, Pill, spring } from './uno-motion'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { categories, currencies, humanDay, isCard, money, originalMoney, parseEntry, periods, periodStart, shiftDay, today, totals, type Category, type Currency, type Entry, type EntryData, type Period } from '@/lib/uno'
 import { defaults, entryKey, normalizePreferences, shortcuts, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
 import { prepareReceipt, receiptFields } from '@/lib/uno-tools'
@@ -80,19 +78,17 @@ async function load(): Promise<Loaded> {
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 
 function RangePicker({ kind, value, options, setKind, setValue }: { kind: StatementKind; value: string; options: { value: string; label: string }[]; setKind: (kind: StatementKind) => void; setValue: (value: string) => void }) {
-  const pill = useId()
   return <div className={`${surface} space-y-2.5 p-3`}>
     <div role="group" aria-label="Analytics range" className="grid grid-cols-3 gap-1 rounded-xl bg-paper p-1">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => setKind(item)}
-      className={`relative isolate min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item === kind && <Pill id={pill} />}{item}</button>)}</div>
+      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
     <select aria-label={`${kind} to show`} className={`${input} w-full`} value={value} onChange={event => setValue(event.target.value)}>{options.map((option, i) => <option key={option.value} value={option.value}>{option.label}{i === 0 ? ' (current)' : ''}</option>)}</select>
   </div>
 }
 
 function Periods({ value, change }: { value: Period; change: (period: Period) => void }) {
-  const pill = useId()
   return <div role="group" aria-label="Summary period" className="grid grid-cols-4 gap-0.5 rounded-[14px] border border-line bg-paper p-1 sm:inline-grid">
     {periods.map((period) => <button type="button" key={period} aria-pressed={period === value} onClick={() => change(period)}
-      className={`min-h-11 rounded-[10px] px-1 text-sm font-extrabold sm:px-3 sm:whitespace-nowrap relative isolate ${period === value ? 'text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{period === value && <Pill id={pill} />}{period}</button>)}
+      className={`min-h-11 rounded-[10px] px-1 text-sm font-extrabold sm:px-3 sm:whitespace-nowrap ${period === value ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{period}</button>)}
   </div>
 }
 
@@ -107,7 +103,7 @@ function Flow({ amount, count, cashIn, decimals, open }: { amount: number; count
     <span className={`grid size-11 shrink-0 place-items-center rounded-[14px] sm:size-12 ${cashIn ? 'bg-[#e3f4dc] text-[#215f45]' : 'bg-[#fce8e3] text-[#a33e32]'}`}><Icon name={cashIn ? 'downLeft' : 'upRight'} size={23} /></span>
     <div className="min-w-0">
       <p className="text-sm font-bold text-muted">{cashIn ? 'Total withdrawn' : 'Total spent'}</p>
-      <p className={`mt-0.5 break-words text-[clamp(18px,4.9vw,30px)] font-extrabold leading-tight tracking-[-.05em] tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}><Money cents={amount} decimals={decimals} /></p>
+      <p className={`mt-0.5 break-words text-[clamp(18px,4.9vw,30px)] font-extrabold leading-tight tracking-[-.05em] tabular-nums ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}><MotionValue>{money(amount,decimals)}</MotionValue></p>
     </div>
     <span className="mt-auto text-xs font-bold text-muted sm:ml-auto sm:mt-0 sm:rounded-full sm:bg-paper sm:px-2.5 sm:py-1">{count} {count === 1 ? 'time' : 'times'}</span>
   </article>
@@ -157,7 +153,7 @@ function Balance({ amount, decimals }: { amount: number; decimals:boolean }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-[11px] border border-[#aeb3eb] bg-[#e0e3ff]"><Icon name="wallet" size={18} /></span>
         <h2 id="balance-title" className="text-sm font-extrabold uppercase tracking-[.115em]">Current cash on hand</h2>
       </div>
-      <p className="mt-3 break-words text-[clamp(31px,8.8vw,57px)] font-extrabold leading-[1.08] tracking-[-.07em] tabular-nums"><Money cents={amount} decimals={decimals} /></p>
+      <p className="mt-3 break-words text-[clamp(31px,8.8vw,57px)] font-extrabold leading-[1.08] tracking-[-.07em] tabular-nums"><MotionValue>{money(amount,decimals)}</MotionValue></p>
       <p className="mt-3 text-sm font-semibold text-[#393a61]">Total withdrawals minus total expenses</p>
     </div>
   </section>
@@ -171,7 +167,7 @@ function CardSpending({ rows, day, decimals, view }: { rows: Entry[]; day: strin
   return <section aria-labelledby="card-title" className={`${surface} mt-5 p-5 sm:mt-6`}>
     <div className="flex items-start justify-between gap-3">
       <div><h2 id="card-title" className="text-sm font-extrabold uppercase tracking-[.115em] text-muted">Credit card spending</h2>
-        <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><Money cents={month.reduce((sum, row) => sum + row.cents, 0)} decimals={decimals} /></p>
+        <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><MotionValue>{money(month.reduce((sum, row) => sum + row.cents, 0), decimals)}</MotionValue></p>
         <p className="text-sm text-muted">This month · {money(cards.reduce((sum, row) => sum + row.cents, 0), decimals)} all time</p></div>
       <button type="button" className={outline} onClick={view}>View</button>
     </div>
@@ -179,22 +175,19 @@ function CardSpending({ rows, day, decimals, view }: { rows: Entry[]; day: strin
   </section>
 }
 
-function Entries({ rows, currentDay, select, empty, add, grouped, swipe }: { swipe?: (entry: Entry) => void; rows: Entry[]; currentDay: string; select: (entry: Entry) => void; empty: string; add?: () => void; grouped?: boolean }) {
-  const swiped = useRef(false)
+function Entries({ rows, currentDay, select, empty, add, grouped }: { rows: Entry[]; currentDay: string; select: (entry: Entry) => void; empty: string; add?: () => void; grouped?: boolean }) {
   return <div className={grouped ? '' : `${surface} overflow-hidden`}>
     {!rows.length ? <div className="flex flex-col items-center gap-3 px-5 py-9 text-center">
       <span className="grid size-12 place-items-center rounded-2xl bg-[#eeedff] text-violet-ink"><Icon name="wallet" /></span>
       <p className="text-sm font-bold text-muted">{empty}</p>
       {add && <button type="button" onClick={add} className={outline}><Icon name="plus" size={17} /> Add a transaction</button>}
     </div> : <ul data-uno-stagger className={grouped ? 'space-y-2' : 'divide-y divide-line'}>
-      <AnimatePresence initial={false}>{rows.map((entry) => {
+      {rows.map((entry) => {
         const cashIn = entry.kind === 'withdrawal'
         const style = cashIn ? { tone: 'bg-[#e3f4dc] text-[#215f45]', icon: 'downLeft' as const } : categoryIcons[entry.category ?? 'Misc']
         const date = entry.day === currentDay ? 'Today' : entry.day === shiftDay(currentDay, -1) ? 'Yesterday' : humanDay(entry.day, entry.day.slice(0, 4) === currentDay.slice(0, 4) ? undefined : { dateStyle: 'medium' })
-        return <motion.li key={entry.id} className="overflow-hidden" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .2 }}>
-          <motion.div drag={swipe ? 'x' : false} dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: .35, right: 0 }}
-            onPointerDown={() => { swiped.current = false }} onDragStart={() => { swiped.current = true }} onDragEnd={(_, info) => { if (info.offset.x < -90) swipe?.(entry) }}>
-          <button type="button" onClick={() => { if (!swiped.current) select(entry) }} className={`flex min-h-[69px] w-full items-center gap-3 px-3.5 py-2.5 text-left focus-visible:outline-offset-[-3px] sm:gap-4 sm:px-5 ${grouped ? 'rounded-[20px] border border-line bg-[var(--uno-panel,white)] hover:brightness-110' : 'hover:bg-paper'}`}>
+        return <li key={entry.id}>
+          <button type="button" onClick={() => select(entry)} className={`flex min-h-[69px] w-full items-center gap-3 px-3.5 py-2.5 text-left focus-visible:outline-offset-[-3px] sm:gap-4 sm:px-5 ${grouped ? 'rounded-[20px] border border-line bg-[var(--uno-panel,white)] hover:brightness-110' : 'hover:bg-paper'}`}>
             <span className={`grid size-10 shrink-0 place-items-center rounded-[13px] sm:size-11 ${style.tone}`}><Icon name={style.icon} size={19} /></span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-extrabold sm:text-[15px]">{titleOf(entry)}</span>
@@ -203,31 +196,30 @@ function Entries({ rows, currentDay, select, empty, add, grouped, swipe }: { swi
             <span className={`shrink-0 text-right text-sm font-extrabold tabular-nums sm:text-[15px] ${cashIn ? 'text-mint-ink' : 'text-coral-ink'}`}>{cashIn ? '+' : '−'}{money(entry.cents)}{isCard(entry) && <span className="block text-xs font-bold text-muted">Credit card</span>}{originalMoney(entry) && <span className="block text-sm font-medium text-muted">{originalMoney(entry)}</span>}</span>
             <span className="hidden text-muted sm:block"><Icon name="right" size={15} /></span>
           </button>
-          </motion.div>
-        </motion.li>
-      })}</AnimatePresence>
+        </li>
+      })}
     </ul>}
   </div>
 }
 
-function HistoryDays({ rows, day, decimals, select, swipe }: { swipe?: (entry: Entry) => void; rows: Entry[]; day: string; decimals: boolean; select: (entry: Entry) => void }) {
+function HistoryDays({ rows, day, decimals, select }: { rows: Entry[]; day: string; decimals: boolean; select: (entry: Entry) => void }) {
   const groups = new Map<string, Entry[]>()
   for (const row of order(rows)) {
     const group = groups.get(row.day)
     if (group) group.push(row)
     else groups.set(row.day, [row])
   }
-  return <div data-uno-stagger className="space-y-6"><AnimatePresence initial={false}>{Array.from(groups, ([date, group]) => {
+  return <div data-uno-stagger className="space-y-6">{Array.from(groups, ([date, group]) => {
     const { withdrawal, expense } = totals(group)
     const net = withdrawal - expense
-    return <motion.section key={date} aria-labelledby={`history-${date}`} className="overflow-hidden" exit={{ opacity: 0, height: 0 }} transition={{ duration: .2 }}>
+    return <section key={date} aria-labelledby={`history-${date}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
         <div><h2 id={`history-${date}`} className="text-lg font-extrabold">{date === day ? 'Today' : date === shiftDay(day, -1) ? 'Yesterday' : humanDay(date, { weekday: 'long' })}</h2><p className="text-sm text-muted">{humanDay(date, { dateStyle: 'long' })}</p></div>
         <span className={`rounded-xl px-2.5 py-1.5 text-sm font-extrabold tabular-nums ${net < 0 ? 'bg-[#fce8e3] text-[#963b32]' : 'bg-[#e3f4dc] text-[#215f45]'}`}>{net < 0 ? '−' : net > 0 ? '+' : ''}{money(Math.abs(net), decimals)}</span>
       </div>
-      <Entries rows={group} currentDay={day} select={select} swipe={swipe} empty="" grouped />
-    </motion.section>
-  })}</AnimatePresence></div>
+      <Entries rows={group} currentDay={day} select={select} empty="" grouped />
+    </section>
+  })}</div>
 }
 
 function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, scan }: { existing?: Entry; currentDay: string; save: (entry: EntryData, id?: Entry['id']) => Promise<void>; close: () => void; prefs:Preferences; rows:Entry[]; initialKind?:EntryData['kind']; scan?:boolean }) {
@@ -298,8 +290,8 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
     <form onSubmit={submit} className="space-y-3.5">
       <div role="group" aria-label="Transaction type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
         {(['withdrawal', 'expense'] as const).map((item) => <button type="button" key={item} aria-pressed={item === kind}
-          className={`relative isolate flex min-h-12 flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-1 text-sm font-extrabold ${item === kind ? item === 'withdrawal' ? 'text-[#215f45]' : 'text-[#a33e32]' : 'text-muted'}`}
-          onClick={() => setKind(item)}>{item === kind && <Pill id="uno-editor-kind" className={item === 'withdrawal' ? 'bg-[#e3f4dc]' : 'bg-[#fce8e3]'} />}<Icon name={item === 'withdrawal' ? 'downLeft' : 'upRight'} size={17} />{item === 'withdrawal' ? 'Withdrawal' : 'Expense'}</button>)}
+          className={`flex min-h-12 flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-1 text-sm font-extrabold ${item === kind ? item === 'withdrawal' ? 'bg-[#e3f4dc] text-[#215f45]' : 'bg-[#fce8e3] text-[#a33e32]' : 'text-muted'}`}
+          onClick={() => setKind(item)}><Icon name={item === 'withdrawal' ? 'downLeft' : 'upRight'} size={17} />{item === 'withdrawal' ? 'Withdrawal' : 'Expense'}</button>)}
       </div>
       {kind==='expense'&&!existing&&<div>
         <button type="button" className={outline} aria-expanded={showScan} onClick={()=>setShowScan(!showScan)}><Icon name="scan" size={18}/> Scan receipt</button>
@@ -765,12 +757,12 @@ export default function Uno({ initialDay }: { initialDay: string }) {
   const currentStreak = view === 'Home' && prefs.homeStreak ? streaks(entries, day).current : null
   const homeParts:Record<Exclude<Preferences['sections'][number]['key'], 'budgets'>,ReactNode>={
     summary:<SpendingSnapshot key={workspace} rows={entries} day={day} prefs={prefs}/>,
-    recent:<><Heading title="Recent transactions" description="Your latest cash activity."><button className={`${outline} whitespace-nowrap`} onClick={() => { clearHistory(); go('History') }}>View all <Icon name="arrow" size={17} /></button></Heading><Entries swipe={entry => setModal({ kind: 'delete', entry })} rows={entries.slice(0,4)} currentDay={day} select={details} empty="Nothing logged yet. Start with a withdrawal or expense." add={()=>add()} /></>,
+    recent:<><Heading title="Recent transactions" description="Your latest cash activity."><button className={`${outline} whitespace-nowrap`} onClick={() => { clearHistory(); go('History') }}>View all <Icon name="arrow" size={17} /></button></Heading><Entries rows={entries.slice(0,4)} currentDay={day} select={details} empty="Nothing logged yet. Start with a withdrawal or expense." add={()=>add()} /></>,
     upcoming:<div className={`${surface} p-5`}><Heading title="Upcoming" description={`Payments due: ${prefs.window}`}><button className={outline} onClick={()=>openSettings('Wallet details')}>Manage payments</button></Heading>{moves.length?<ul className="divide-y divide-line">{moves.map((move,i)=><li key={i} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><b>{move.name}</b><span>{humanDay(move.day)} · {money(move.cents,prefs.decimals)}</span></li>)}</ul>:<p className="text-sm text-muted">No payments due in this window.</p>}</div>,
     goals:<div className={`${surface} p-5`}><Heading title="Personal goals" description={prefs.goalName||'Feature one savings goal on Home.'}><button className={outline} onClick={()=>openSettings('Wallet details')}>Edit goal</button></Heading>{prefs.goalTarget>0&&<><p className="text-sm font-bold">{money(prefs.goalSaved,prefs.decimals)} of {money(prefs.goalTarget,prefs.decimals)}</p><progress className="mt-2 h-2 w-full accent-[var(--uno-accent)]" aria-label="Savings progress" max={prefs.goalTarget} value={Math.min(prefs.goalSaved,prefs.goalTarget)}/></>}{prefs.showGoalsBalance&&<p className="mt-2 text-sm text-muted">Cash on hand: {money(balance.withdrawal-balance.expense,prefs.decimals)}</p>}</div>,
     debts:<div className={`${surface} p-5`}><Heading title="Debts and receivables" description="Snapshot of what you owe and are owed."><button className={outline} onClick={()=>openSettings('Wallet details')}>Edit balances</button></Heading><div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold"><span>You owe: {money(prefs.debt,prefs.decimals)}</span><span>You’re owed: {money(prefs.receivable,prefs.decimals)}</span></div></div>,
   }
-  return <MotionConfig reducedMotion={prefs.reduceMotion ? 'always' : 'user'} transition={{ duration: .2 }}><LayoutGroup><div data-uno-theme={theme} data-uno-reduced={prefs.reduceMotion} style={{'--uno-accent':prefs.color,'--uno-accent-text':accentText,'--uno-action':prefs.color,'--uno-on-action':accentText} as CSSProperties} className="min-h-dvh bg-paper text-ink">
+  return <div data-uno-theme={theme} data-uno-reduced={prefs.reduceMotion} style={{'--uno-accent':prefs.color,'--uno-accent-text':accentText,'--uno-action':prefs.color,'--uno-on-action':accentText} as CSSProperties} className="min-h-dvh bg-paper text-ink">
     {!accountReady && !cloudAccount ? <Splash /> : !entered && !cloudAccount ? <Auth key="landing" close={close} done={signedIn} continueLocally={continueLocally} /> : settings ? <Settings prefs={prefs} set={updatePrefs} day={day} entries={entries} sample={sample} localProfile={!!profile} page={settings} change={setSettings} exit={exitSettings} onImport={importRows} brand={<Logo/>} saveStatus={saveStatus}/> : <>
     {auxiliary ? <header className="sticky top-0 z-20 bg-paper">
       <div className="mx-auto grid min-h-[69px] max-w-[540px] grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1 px-4 sm:px-6">
@@ -830,7 +822,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
           <p aria-live="polite" className="min-w-0 break-words text-sm font-bold text-muted">{history.length} {history.length === 1 ? 'transaction' : 'transactions'}{filter !== 'All' && ` · ${filter}`}{historyDate && ` · ${historyDate}`}{historyQuery.trim() && ` · “${historyQuery.trim()}”`}</p>
           {(filter !== 'All' || historyDate || historyQuery.trim()) && <button type="button" className="min-h-11 rounded-full px-3 text-sm font-extrabold text-mint-ink hover:bg-[var(--uno-panel,white)]" onClick={()=>{clearHistory();filterToggle.current?.focus()}}>Clear filters</button>}
         </div>
-        {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} swipe={entry => setModal({ kind: 'delete', entry })} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No transactions match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
+        {history.length ? <HistoryDays rows={history} day={day} decimals={prefs.decimals} select={details} /> : <Entries rows={[]} currentDay={day} select={details} empty={entries.length ? 'No transactions match these filters.' : 'Nothing logged yet.'} add={entries.length ? undefined : ()=>add()} />}
       </>}
       {view === 'Analytics' && <>
         <div className="space-y-4"><RangePicker kind={analyticsRange.kind} value={rangePick} options={rangeOptions} setKind={kind => setAnalyticsRange({ kind, pick: '' })} setValue={pick => setAnalyticsRange({ ...analyticsRange, pick })} />
@@ -838,7 +830,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
           {entries.some(isCard) && <section aria-label="Credit card spending" className={`${surface} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div><h2 className="text-sm font-extrabold uppercase tracking-[.115em] text-muted">Credit card spending</h2>
-                <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><Money cents={rangeSummary.card} decimals={prefs.decimals} /></p>
+                <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"><MotionValue>{money(rangeSummary.card, prefs.decimals)}</MotionValue></p>
                 <p className="text-sm text-muted">{rangeName.charAt(0).toUpperCase() + rangeName.slice(1)} · {rangeCardCount} {rangeCardCount === 1 ? 'time' : 'times'} · not deducted from cash</p></div>
               {rangeCardCount > 0 && <button type="button" className={outline} onClick={() => setModal({ kind: 'flow', flow: 'card', scope: 'range' })}>View</button>}
             </div>
@@ -863,37 +855,32 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         </div>
       </div>
     </nav>}
-    <AnimatePresence>
-    {modal?.kind === 'editor' && <Editor key="editor" existing={modal.entry} initialKind={modal.initialKind} scan={modal.scan} prefs={prefs} rows={entries} currentDay={day} save={save} close={close} />}
-    {modal?.kind === 'auth' && <Auth key="auth" close={close} done={signedIn} />}
-    {modal?.kind === 'streak' && <Dialog key="streak" title="Logging streak" subtitle="Record at least one transaction each day to keep your streak going." close={close}><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></Dialog>}
+    {modal?.kind === 'editor' && <Editor existing={modal.entry} initialKind={modal.initialKind} scan={modal.scan} prefs={prefs} rows={entries} currentDay={day} save={save} close={close} />}
+    {modal?.kind === 'auth' && <Auth close={close} done={signedIn} />}
+    {modal?.kind === 'streak' && <Dialog title="Logging streak" subtitle="Record at least one transaction each day to keep your streak going." close={close}><StreakCard entries={entries} day={day} goal={prefs.streakGoal}/></Dialog>}
     {modal?.kind === 'flow' && (() => {
       const cashIn = modal.flow === 'withdrawal'
       const source = modal.scope === 'range' ? rangeRows : modal.scope === 'month' ? entries.filter(row => row.day.startsWith(day.slice(0, 7)) && row.day <= day) : subset
       const rows = source.filter(row => modal.flow === 'withdrawal' ? row.kind === 'withdrawal' : modal.flow === 'card' ? isCard(row) : row.kind === 'expense' && !isCard(row))
       const label = modal.scope === 'range' ? rangeInfo.label : modal.scope === 'month' ? humanDay(day, { month: 'long', year: 'numeric' }) : period
-      return <Dialog key="flow" title={cashIn ? 'Total withdrawn' : modal.flow === 'card' ? 'Credit card spending' : 'Total spent'} subtitle={`${label} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
+      return <Dialog title={cashIn ? 'Total withdrawn' : modal.flow === 'card' ? 'Credit card spending' : 'Total spent'} subtitle={`${label} · ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`} close={close}><FlowList rows={rows} cashIn={cashIn} decimals={prefs.decimals} /></Dialog>
     })()}
-    {modal?.kind === 'quick' && <Dialog key="quick" title="Quick actions" close={close}>
+    {modal?.kind === 'quick' && <Dialog title="Quick actions" close={close}>
       <div data-uno-stagger className="grid gap-2">
         {enabledShortcuts.map(({key})=><button type="button" key={key} className={`${outline} justify-start!`} onClick={()=>{close();shortcutsActions[key]()}}><Icon name={shortcutIcons[key]} size={17}/>{shortcuts[key]}</button>)}
         {!enabledShortcuts.some(({key})=>key === 'expense' || key === 'withdrawal') && <button type="button" className={`${outline} justify-start!`} onClick={()=>add()}><Icon name="plus" size={17}/> New transaction</button>}
       </div>
     </Dialog>}
-    {modal?.kind === 'range' && <Range key="range" currentDay={day} range={range} choose={(value) => { setRange(value); close() }} close={close} />}
-    {modal?.kind === 'details' && <Dialog key="details" title={titleOf(modal.entry)} subtitle={`${labelOf(modal.entry)} · ${humanDay(modal.entry.day, { dateStyle: 'long' })}`} close={close}>
+    {modal?.kind === 'range' && <Range currentDay={day} range={range} choose={(value) => { setRange(value); close() }} close={close} />}
+    {modal?.kind === 'details' && <Dialog title={titleOf(modal.entry)} subtitle={`${labelOf(modal.entry)} · ${humanDay(modal.entry.day, { dateStyle: 'long' })}`} close={close}>
       <p className={`text-3xl font-extrabold tracking-tight ${modal.entry.kind === 'withdrawal' ? 'text-mint-ink' : 'text-coral-ink'}`}>{modal.entry.kind === 'withdrawal' ? '+' : '−'}{money(modal.entry.cents)}</p>
       {originalMoney(modal.entry)&&<p className="mt-2 text-sm text-muted">{originalMoney(modal.entry)} · PHP {modal.entry.exchangeRate} per {modal.entry.currency}</p>}
       {modal.entry.accountName&&<p className="mt-2 break-words text-sm text-muted">Account: {modal.entry.accountName}</p>}
       {modal.entry.notes && <p className="mt-3 break-words rounded-xl bg-paper p-3 text-sm text-muted">{modal.entry.notes}</p>}
       <div className="mt-6 grid grid-cols-2 gap-2"><button className={outline} onClick={() => setModal({ kind: 'delete', entry: modal.entry })}><Icon name="trash" size={18} /> Delete</button><button className={primary} onClick={() => setModal({ kind: 'editor', entry: modal.entry })}><Icon name="edit" size={18} /> Edit</button></div>
     </Dialog>}
-    {modal?.kind === 'delete' && <ConfirmDelete key="delete" entry={modal.entry} close={close} remove={() => remove(modal.entry.id)} />}
-    </AnimatePresence>
+    {modal?.kind === 'delete' && <ConfirmDelete entry={modal.entry} close={close} remove={() => remove(modal.entry.id)} />}
     </>}
-    <AnimatePresence>{feedback && <motion.div key={feedback} role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={spring} className="fixed inset-x-3 bottom-[88px] z-30 mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[var(--uno-action)] px-4 py-3 text-sm font-bold text-[var(--uno-on-action)] shadow-md sm:bottom-[108px] flex items-center gap-2">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><motion.path d="m5 12 4 4L19 6" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: .1, duration: .25 }} /></svg>
-      <span>{feedback}</span>
-    </motion.div>}</AnimatePresence>
-  </div></LayoutGroup></MotionConfig>
+    {feedback && <div key={feedback} role="status" data-uno-reveal className="fixed inset-x-3 bottom-[88px] z-30 mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[var(--uno-action)] px-4 py-3 text-sm font-bold text-[var(--uno-on-action)] shadow-md sm:bottom-[108px]">{feedback}</div>}
+  </div>
 }
