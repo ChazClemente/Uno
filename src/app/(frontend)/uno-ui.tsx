@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { motion, usePresence } from 'framer-motion'
+import { spring } from './uno-motion'
 import { dayObject, humanDay, shiftDay, toDay } from '@/lib/uno'
 
 const paths = {
@@ -97,8 +99,8 @@ export function WalletArt() {
 
 export const surface = 'rounded-[24px] border border-line bg-[var(--uno-panel,white)] shadow-[0_3px_12px_#25224106]'
 export const input = 'h-12 w-full rounded-xl border border-line bg-paper px-3.5 text-sm text-ink placeholder:text-muted'
-export const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--uno-action,#22233c)] px-5 py-2.5 text-sm font-extrabold text-[var(--uno-on-action,white)] hover:brightness-95 disabled:cursor-wait disabled:opacity-70'
-export const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-[var(--uno-panel,white)] px-3.5 py-2 text-sm font-extrabold hover:bg-paper'
+export const primary = 'inline-flex whitespace-nowrap min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--uno-action,#22233c)] px-5 py-2.5 text-sm font-extrabold text-[var(--uno-on-action,white)] hover:brightness-95 disabled:cursor-wait disabled:opacity-70'
+export const outline = 'inline-flex whitespace-nowrap min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-[var(--uno-panel,white)] px-3.5 py-2 text-sm font-extrabold hover:bg-paper'
 
 export function MotionValue({ children }: { children: string | number }) {
   return <span key={children} className="inline-block max-w-full motion-safe:animate-uno-value">{children}</span>
@@ -107,6 +109,7 @@ export function MotionValue({ children }: { children: string | number }) {
 export function Dialog({ title, subtitle, close, children, cover }: { title: string; subtitle?: string; close: () => void; children: ReactNode; cover?: ReactNode }) {
   const el = useRef<HTMLDialogElement>(null)
   const id = useId()
+  const [present, safeToRemove] = usePresence()
   useEffect(() => {
     const node = el.current
     const focus = document.activeElement
@@ -116,9 +119,10 @@ export function Dialog({ title, subtitle, close, children, cover }: { title: str
       if (focus instanceof HTMLElement && focus.isConnected) focus.focus({ preventScroll: true })
     }
   }, [])
-  return <dialog ref={el} aria-labelledby={id} onCancel={(event) => { event.preventDefault(); close() }}
+  return <motion.dialog ref={el} data-closing={present ? undefined : ''} initial={{ opacity: 0, y: 40 }} animate={present ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={spring}
+    onAnimationComplete={() => { if (!present) safeToRemove?.() }} aria-labelledby={id} onCancel={(event) => { event.preventDefault(); close() }}
     onClick={(event) => { if (event.target === event.currentTarget) close() }}
-    className={`fixed m-0 w-full max-w-none overflow-y-auto overscroll-contain border-0 p-0 backdrop:bg-black/65 ${cover ? 'inset-0 h-dvh max-h-none bg-[#0d1210] text-[#f1f6f2] sm:m-auto sm:h-fit sm:max-h-[92dvh] sm:max-w-[460px] sm:rounded-[30px] sm:ring-1 sm:ring-[#35463d]' : 'inset-x-0 top-auto bottom-0 max-h-[92dvh] rounded-t-[28px] bg-transparent text-ink sm:inset-0 sm:m-auto sm:max-w-[480px] sm:rounded-[28px]'}`}>
+    className={`fixed m-0 w-full max-w-none overflow-y-auto overscroll-contain border-0 p-0 backdrop:bg-black/65 data-closing:pointer-events-none data-closing:backdrop:opacity-0 backdrop:transition-opacity ${cover ? 'inset-0 h-dvh max-h-none bg-[#0d1210] text-[#f1f6f2] sm:m-auto sm:h-fit sm:max-h-[92dvh] sm:max-w-[460px] sm:rounded-[30px] sm:ring-1 sm:ring-[#35463d]' : 'inset-x-0 top-auto bottom-0 max-h-[92dvh] rounded-t-[28px] bg-transparent text-ink sm:inset-0 sm:m-auto sm:max-w-[480px] sm:rounded-[28px]'}`}>
     <div className={cover ? 'mx-auto max-w-[460px] p-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] sm:p-7' : 'bg-[var(--uno-panel,white)] p-5 sm:p-7'}>
       {cover && <div className="mb-5 flex items-center justify-between gap-3">{cover}<button type="button" aria-label="Close dialog" className="grid size-11 shrink-0 place-items-center rounded-full border border-[#35463d] bg-[#19211d] text-[#a8dfb8] hover:bg-[#26372c]" onClick={close}><Icon name="close" /></button></div>}
       <div className={cover ? 'mb-5 rounded-[24px] bg-[#192b20] px-5 py-5' : 'mb-5 flex items-start justify-between gap-2'}>
@@ -127,7 +131,7 @@ export function Dialog({ title, subtitle, close, children, cover }: { title: str
       </div>
       {children}
     </div>
-  </dialog>
+  </motion.dialog>
 }
 
 export function DatePicker({ label, value, change, max, min = '1900-01-01' }: { label: string; value: string; change: (day: string) => void; max: string; min?: string }) {

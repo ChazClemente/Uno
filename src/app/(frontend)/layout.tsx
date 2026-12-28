@@ -15,14 +15,14 @@ const description =
   makeSiteSettings.description ??
   "A little clarity for your everyday cash. Track ATM withdrawals and expenses in Philippine pesos."
 const favicon = makeSiteSettings.icons?.icon ?? "/uno-icon.png"
-const socialImage = makeSiteSettings.openGraph?.image
+const socialImage = makeSiteSettings.openGraph?.image ?? "/og.png"
 const googleAnalyticsId = sanitizeHtmlAttribute(
   makeSiteSettings.analytics?.googleAnalyticsId,
 )
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+    process.env.NEXT_PUBLIC_SITE_URL || "https://uno-opti-five.vercel.app",
   ),
   title,
   description,
@@ -37,6 +37,9 @@ export const metadata: Metadata = {
     apple: "/icons/apple-touch-icon.png",
   },
   openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Uno",
     title,
     description,
     images: socialImage ? [socialImage] : undefined,

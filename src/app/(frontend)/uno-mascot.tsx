@@ -1,5 +1,6 @@
 'use client'
 
+import { SkeletonRows } from './uno-motion'
 // Si Uno, ang Japanese Chin mascot ng app. Humihinga, kumikilos ang ulo at tenga, kumukurap, at tumatahol.
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
@@ -189,7 +190,7 @@ export function UnoMascot({ size = 120, bob = false, mood = 'normal', alt = 'Uno
     </span>
     {barking && <span aria-hidden="true" className="uno-woof absolute -top-3 right-0 rounded-full border border-line bg-[var(--uno-panel,white)] px-2 py-0.5 text-xs font-extrabold whitespace-nowrap">Aw! Aw!</span>}
     {asleep && <span aria-hidden="true" className="absolute -top-2 right-0 flex items-end gap-0.5 font-extrabold text-[#5a9a62]">
-      <span className="uno-z text-[10px]">z</span>
+      <span className="uno-z text-xs">z</span>
       <span className="uno-z text-xs [animation-delay:.6s]">z</span>
       <span className="uno-z text-sm [animation-delay:1.2s]">z</span>
     </span>}
@@ -201,6 +202,7 @@ export function Splash() {
     <div className="flex flex-col items-center gap-2">
       <UnoMascot size={190} bob />
       <p className="text-[40px] font-extrabold leading-none tracking-[-.085em]">uno<span className="text-[#655cc1]">.</span></p>
+      <SkeletonRows />
     </div>
   </div>
 }
