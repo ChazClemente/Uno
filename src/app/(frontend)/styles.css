@@ -157,3 +157,26 @@
 .uno-flame { animation: uno-flame 1s ease-in-out infinite; transform-origin: 12px 22px; }
 .uno-flame-core { animation: uno-flame-core 1s ease-in-out infinite; transform-origin: 12px 21px; }
 @media (prefers-reduced-motion: reduce) { .uno-flame, .uno-flame-core { animation: none; } }
+
+/* Lightweight CSS motion: sliding tab pill, screen slide, icon pop */
+.uno-tabs { position: relative; isolation: isolate; }
+.uno-tabs > button { position: relative; z-index: 1; }
+.uno-tabs::before {
+  content: ""; position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad);
+  width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
+  translate: calc(var(--i, 0) * (100% + var(--gap))) 0;
+  border-radius: 10px; background: var(--pill, var(--uno-action, #22233c));
+  transition: translate 200ms var(--ease-uno-out);
+}
+.uno-tabs[aria-label="Account mode"]::before { border-radius: 999px; }
+.uno-tabs:has(> :nth-child(2)[aria-pressed="true"])::before { --i: 1; }
+.uno-tabs:has(> :nth-child(3)[aria-pressed="true"])::before { --i: 2; }
+.uno-tabs:has(> :nth-child(4)[aria-pressed="true"])::before { --i: 3; }
+@keyframes uno-screen { from { opacity: .4; translate: 16px 0; } }
+@keyframes uno-pop { from { scale: .6; } 65% { scale: 1.18; } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-uno-reduced="false"] .uno-screen { animation: uno-screen 200ms var(--ease-uno-out) backwards; }
+  [data-uno-reduced="false"] :is(.uno-nav[aria-current="page"] svg, .uno-pop) { animation: uno-pop 260ms var(--ease-uno-out) backwards; }
+  .uno-pop { display: inline-flex; }
+}
+@media (prefers-reduced-motion: reduce) { .uno-tabs::before { transition: none; } }

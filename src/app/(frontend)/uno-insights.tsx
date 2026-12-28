@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import { categories, dayObject, humanDay, money, periodStart, shiftDay, toDay, totals, type Entry, type Period } from '@/lib/uno'
 import { monthSpans, spanTotals, weekSpans, yearSpans, type ReportView } from '@/lib/uno-reports'
 import { budgetNames, cycleFor, minor, streaks, upcoming, type Preferences } from '@/lib/uno-preferences'
@@ -24,8 +25,8 @@ export function SpendingSnapshot({ rows, day, prefs }: { rows: Entry[]; day: str
           <div className="min-w-0"><dt className="sr-only">{label}</dt><dd className={`leading-tight font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere] ${key === 'withdrawal' ? `text-base sm:text-xl ${tone}` : 'text-[clamp(20px,5vw,28px)]'}`}><MotionValue>{money(summary[key], prefs.decimals)}</MotionValue></dd></div>
         </div>)}
       </dl>
-      <div role="group" aria-label="Spending period" className="grid grid-cols-3 rounded-2xl bg-paper">
-        {homePeriods.map(([label, value]) => <button type="button" key={value} aria-pressed={value === period} onClick={() => setPeriod(value)} className="min-h-11 rounded-2xl text-sm font-extrabold text-muted hover:text-ink aria-pressed:bg-[var(--uno-accent)] aria-pressed:text-[var(--uno-accent-text)]">{label}</button>)}
+      <div role="group" aria-label="Spending period" style={{ '--n': 3, '--gap': '0px', '--pad': '0px', '--pill': 'var(--uno-accent)' } as CSSProperties} className="uno-tabs grid grid-cols-3 rounded-2xl bg-paper">
+        {homePeriods.map(([label, value]) => <button type="button" key={value} aria-pressed={value === period} onClick={() => setPeriod(value)} className="min-h-11 rounded-2xl text-sm font-extrabold text-muted hover:text-ink aria-pressed:text-[var(--uno-accent-text)]">{label}</button>)}
       </div>
     </div>
   </section>
@@ -102,11 +103,11 @@ export function MonthlyReport({ rows, day }: { rows:Entry[];day:string }) {
   const diff=now.expense-before.expense
   const note=view==='Year'?(year===thisYear?`Year to date compared with the same days of ${year-1}.`:`All of ${year} compared with all of ${year-1}.`):`This ${unit} to date compared with all of last ${unit}.`
   const description=view==='Weeks'?'Cash in and cash out over the last eight weeks (Monday to Sunday).':view==='Months'?`Cash in and cash out over the last ${months===6?'six':'twelve'} calendar months.`:`Cash in and cash out by month in ${year}.`
-  const seg=(active:boolean)=>`min-h-11 rounded-[10px] px-2 text-sm font-extrabold ${active?'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]':'text-muted hover:text-ink'}`
+  const seg=(active:boolean)=>`min-h-11 rounded-[10px] px-2 text-sm font-extrabold ${active?'text-[var(--uno-on-action,white)]':'text-muted hover:text-ink'}`
   return <section className={`${surface} p-4 sm:p-6`}>
     <h2 className="text-xl font-extrabold">Reports & insights</h2><p className="mt-1 text-sm text-muted">{description}</p>
-    <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="group" aria-label="Report range">{reportViews.map(item=><button type="button" key={item} aria-pressed={item===view} className={seg(item===view)} onClick={()=>setView(item)}>{item}</button>)}</div>
-    {view==='Months'&&<div className="mt-2 flex gap-1" role="group" aria-label="Number of months">{([6,12] as const).map(count=><button type="button" key={count} aria-pressed={count===months} className={`${seg(count===months)} px-3`} onClick={()=>setMonths(count)}>{count} months</button>)}</div>}
+    <div style={{ '--n': 3, '--gap': '4px', '--pad': '4px' } as CSSProperties} className="uno-tabs mt-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="group" aria-label="Report range">{reportViews.map(item=><button type="button" key={item} aria-pressed={item===view} className={seg(item===view)} onClick={()=>setView(item)}>{item}</button>)}</div>
+    {view==='Months'&&<div style={{ '--n': 2, '--gap': '4px', '--pad': '0px' } as CSSProperties} className="uno-tabs mt-2 inline-grid grid-cols-2 gap-1" role="group" aria-label="Number of months">{([6,12] as const).map(count=><button type="button" key={count} aria-pressed={count===months} className={`${seg(count===months)} px-3`} onClick={()=>setMonths(count)}>{count} months</button>)}</div>}
     {view==='Year'&&<div className="mt-2 flex items-center justify-between gap-2"><button type="button" aria-label="Previous year" disabled={year<=firstYear} className={`${seg(false)} w-11 disabled:opacity-35`} onClick={()=>setYear(year-1)}>‹</button><b className="text-base tabular-nums">{year}</b><button type="button" aria-label="Next year" disabled={year>=thisYear} className={`${seg(false)} w-11 disabled:opacity-35`} onClick={()=>setYear(year+1)}>›</button></div>}
     <div className="mt-4 rounded-xl border border-line bg-paper p-3 text-sm"><b>{before.expense || now.expense ? diff===0?`Spending matches ${ref}.`:`You’ve spent ${money(Math.abs(diff))} ${diff>0?'more':'less'} than ${view==='Year'?'in ':''}${ref}.`:`Log expenses to compare your ${view==='Weeks'?'weeks':view==='Months'?'months':'years'}.`}</b><p className="mt-1 text-muted">{note}</p></div>
     <div className="mt-4 flex flex-wrap gap-4 text-sm font-bold"><span>● Withdrawals</span><span className="text-coral-ink">● Spending</span></div>

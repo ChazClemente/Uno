@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import { defaultInbox, noticeOptions, profileLimit, type Inbox, type LocalProfile, type Notice } from '@/lib/uno-local'
 import { humanDay } from '@/lib/uno'
@@ -81,8 +82,8 @@ function NoticeSwitch({ title, description, checked, disabled, change }: { title
 export function Notifications({ inbox, items, sample, change }: { inbox: Inbox; items: Notice[]; sample: boolean; change: (patch: Partial<Inbox>) => void }) {
   const [tab, setTab] = useState<'Notifications' | 'Settings'>('Notifications')
   return <div className="space-y-4">
-    <div role="group" aria-label="Notification view" className="grid grid-cols-2 gap-1 rounded-[19px] border border-line bg-[var(--uno-panel,white)] p-1">
-      {(['Notifications', 'Settings'] as const).map(option => <button type="button" key={option} aria-pressed={option === tab} onClick={() => setTab(option)} className="min-h-11 rounded-[14px] text-sm font-extrabold text-muted aria-pressed:bg-[#426f50] aria-pressed:text-white">{option}</button>)}
+    <div role="group" aria-label="Notification view" style={{ '--n': 2, '--gap': '4px', '--pad': '4px', '--pill': '#426f50' } as CSSProperties} className="uno-tabs grid grid-cols-2 gap-1 rounded-[19px] border border-line bg-[var(--uno-panel,white)] p-1">
+      {(['Notifications', 'Settings'] as const).map(option => <button type="button" key={option} aria-pressed={option === tab} onClick={() => setTab(option)} className="min-h-11 rounded-[14px] text-sm font-extrabold text-muted aria-pressed:text-white">{option}</button>)}
     </div>
     {tab === 'Notifications' ? <>
       <div className="flex min-h-11 items-center justify-between gap-3"><p aria-live="polite" className="text-sm text-muted">{sample ? 'Sample inbox' : `${items.length} ${items.length === 1 ? 'notification' : 'notifications'}`}</p>{!!items.length && <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-line bg-[var(--uno-panel,white)] px-3 text-sm font-extrabold text-coral-ink hover:bg-paper" onClick={() => change({ dismissed: [...new Set([...inbox.dismissed, ...items.map(item => item.id)])].slice(-200) })}><Icon name="close" size={17} /> Clear all</button>}</div>

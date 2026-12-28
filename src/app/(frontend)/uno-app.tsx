@@ -79,16 +79,16 @@ const message = (error: unknown) => error instanceof Error ? error.message : 'So
 
 function RangePicker({ kind, value, options, setKind, setValue }: { kind: StatementKind; value: string; options: { value: string; label: string }[]; setKind: (kind: StatementKind) => void; setValue: (value: string) => void }) {
   return <div className={`${surface} space-y-2.5 p-3`}>
-    <div role="group" aria-label="Analytics range" className="grid grid-cols-3 gap-1 rounded-xl bg-paper p-1">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => setKind(item)}
-      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
+    <div role="group" aria-label="Analytics range" style={{ '--n': 3, '--gap': '4px', '--pad': '4px' } as CSSProperties} className="uno-tabs grid grid-cols-3 gap-1 rounded-xl bg-paper p-1">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => setKind(item)}
+      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
     <select aria-label={`${kind} to show`} className={`${input} w-full`} value={value} onChange={event => setValue(event.target.value)}>{options.map((option, i) => <option key={option.value} value={option.value}>{option.label}{i === 0 ? ' (current)' : ''}</option>)}</select>
   </div>
 }
 
 function Periods({ value, change }: { value: Period; change: (period: Period) => void }) {
-  return <div role="group" aria-label="Summary period" className="grid grid-cols-4 gap-0.5 rounded-[14px] border border-line bg-paper p-1 sm:inline-grid">
+  return <div role="group" aria-label="Summary period" style={{ '--n': 4, '--gap': '2px', '--pad': '4px' } as CSSProperties} className="uno-tabs grid grid-cols-4 gap-0.5 rounded-[14px] border border-line bg-paper p-1 sm:inline-grid">
     {periods.map((period) => <button type="button" key={period} aria-pressed={period === value} onClick={() => change(period)}
-      className={`min-h-11 rounded-[10px] px-1 text-sm font-extrabold sm:px-3 sm:whitespace-nowrap ${period === value ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{period}</button>)}
+      className={`min-h-11 rounded-[10px] px-1 text-sm font-extrabold sm:px-3 sm:whitespace-nowrap ${period === value ? 'text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{period}</button>)}
   </div>
 }
 
@@ -288,9 +288,9 @@ function Editor({ existing, currentDay, save, close, prefs, rows, initialKind, s
   }
   return <Dialog title={existing ? 'Edit transaction' : 'New transaction'} subtitle="Give every peso a place." close={() => { if (!busy) close() }}>
     <form onSubmit={submit} className="space-y-3.5">
-      <div role="group" aria-label="Transaction type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
+      <div role="group" aria-label="Transaction type" style={{ '--n': 2, '--gap': '4px', '--pad': '4px', '--pill': kind === 'withdrawal' ? '#e3f4dc' : '#fce8e3' } as CSSProperties} className="uno-tabs grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
         {(['withdrawal', 'expense'] as const).map((item) => <button type="button" key={item} aria-pressed={item === kind}
-          className={`flex min-h-12 flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-1 text-sm font-extrabold ${item === kind ? item === 'withdrawal' ? 'bg-[#e3f4dc] text-[#215f45]' : 'bg-[#fce8e3] text-[#a33e32]' : 'text-muted'}`}
+          className={`flex min-h-12 flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-1 text-sm font-extrabold ${item === kind ? item === 'withdrawal' ? 'text-[#215f45]' : 'text-[#a33e32]' : 'text-muted'}`}
           onClick={() => setKind(item)}><Icon name={item === 'withdrawal' ? 'downLeft' : 'upRight'} size={17} />{item === 'withdrawal' ? 'Withdrawal' : 'Expense'}</button>)}
       </div>
       {kind==='expense'&&!existing&&<div>
@@ -342,8 +342,8 @@ function Auth({ close, done, continueLocally }: { close: () => void; done: (data
   const title = mode === 'login' ? 'Welcome back' : 'Make Uno yours'
   const subtitle = mode === 'login' ? 'Log in to see your cash activity in one place.' : 'Create a personal account to save your cash activity online.'
   const fields = <>
-    <div role="group" aria-label="Account mode" className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-[#35463d] bg-[#19211d] p-1">
-      {(['login', 'signup'] as const).map((option) => <button type="button" disabled={busy} key={option} aria-pressed={mode === option} onClick={() => { setMode(option); setError(''); setShow(false) }} className={`min-h-11 rounded-full text-sm font-extrabold ${option === mode ? 'bg-[#2d4737] text-[#c9f4d5]' : 'text-[#b9c7bf] hover:bg-[#243229]'}`}>{option === 'login' ? 'Log in' : 'Sign up'}</button>)}
+    <div role="group" aria-label="Account mode" style={{ '--n': 2, '--gap': '4px', '--pad': '4px', '--pill': '#2d4737' } as CSSProperties} className="uno-tabs mb-5 grid grid-cols-2 gap-1 rounded-full border border-[#35463d] bg-[#19211d] p-1">
+      {(['login', 'signup'] as const).map((option) => <button type="button" disabled={busy} key={option} aria-pressed={mode === option} onClick={() => { setMode(option); setError(''); setShow(false) }} className={`min-h-11 rounded-full text-sm font-extrabold ${option === mode ? 'text-[#c9f4d5]' : 'text-[#b9c7bf] hover:bg-[#243229]'}`}>{option === 'login' ? 'Log in' : 'Sign up'}</button>)}
     </div>
     <form method="post" onSubmit={submit} className="space-y-4" aria-busy={busy}>
       <label className="block text-sm font-extrabold">Email<input name="email" type="email" required autoComplete="username" autoCapitalize="none" className={authInput} placeholder="clemente@gmail.com" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -800,7 +800,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
         </div>}
       </div>
     </header>}
-    <main key={view} data-uno-stagger className={auxiliary ? 'mx-auto max-w-[540px] px-4 pt-6 pb-12 sm:px-6' : `mx-auto ${prefs.landscape?'max-w-[1088px]':'max-w-[740px]'} px-4 pt-6 pb-32 sm:px-7 sm:pt-8`}>
+    <main key={view} data-uno-stagger className={auxiliary ? 'uno-screen mx-auto max-w-[540px] px-4 pt-6 pb-12 sm:px-6' : `uno-screen mx-auto ${prefs.landscape?'max-w-[1088px]':'max-w-[740px]'} px-4 pt-6 pb-32 sm:px-7 sm:pt-8`}>
       {!auxiliary && <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-1.5 text-xs font-extrabold tracking-[.17em] text-violet-ink uppercase">Cash tracker</p>
@@ -847,7 +847,7 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     {!auxiliary && <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-[var(--uno-panel,white)] px-2 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-6px_28px_#22213a18] sm:inset-x-auto sm:left-1/2 sm:bottom-4 sm:w-[590px] sm:-translate-x-1/2 sm:rounded-[24px] sm:border sm:px-3">
       <div className="relative mx-auto grid max-w-[520px] grid-cols-5 items-center py-1.5">
         {navigation.map(({ title: label, icon }, index) => <button key={label} type="button" aria-current={view === label ? 'page' : undefined} onClick={() => label === 'Profile' ? openAux(label) : go(label)}
-          className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-[13px] px-0.5 text-sm font-extrabold tracking-tight ${index >= 2 ? index === 2 ? 'col-start-4' : 'col-start-5' : ''} ${view === label ? 'text-ink' : 'text-muted hover:bg-paper'}`}>
+          className={`uno-nav flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-[13px] px-0.5 text-sm font-extrabold tracking-tight ${index >= 2 ? index === 2 ? 'col-start-4' : 'col-start-5' : ''} ${view === label ? 'text-ink' : 'text-muted hover:bg-paper'}`}>
           <span className={`grid h-7 w-10 place-items-center rounded-lg motion-safe:transition-colors ${view === label ? 'bg-[var(--uno-accent)] text-[var(--uno-accent-text)] motion-safe:animate-uno-accent' : ''}`}><Icon name={icon} size={18} /></span>{label}
         </button>)}
         <div className="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center">
@@ -881,6 +881,6 @@ export default function Uno({ initialDay }: { initialDay: string }) {
     </Dialog>}
     {modal?.kind === 'delete' && <ConfirmDelete entry={modal.entry} close={close} remove={() => remove(modal.entry.id)} />}
     </>}
-    {feedback && <div key={feedback} role="status" data-uno-reveal className="fixed inset-x-3 bottom-[88px] z-30 mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[var(--uno-action)] px-4 py-3 text-sm font-bold text-[var(--uno-on-action)] shadow-md sm:bottom-[108px]">{feedback}</div>}
+    {feedback && <div key={feedback} role="status" data-uno-reveal className="flex items-center gap-2 fixed inset-x-3 bottom-[88px] z-30 mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[var(--uno-action)] px-4 py-3 text-sm font-bold text-[var(--uno-on-action)] shadow-md sm:bottom-[108px]"><span className="uno-pop"><Icon name="check" size={17} /></span>{feedback}</div>}
   </div>
 }

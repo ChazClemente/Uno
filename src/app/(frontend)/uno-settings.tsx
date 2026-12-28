@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { budgetNames, colors, cycleFor, homeSections, minor, modes, shortcuts, streakGoals, themes, windows, type Preferences, type SwitchKey } from '@/lib/uno-preferences'
 import { humanDay, money, type Entry, type EntryData } from '@/lib/uno'
 import { decodeBackup, download, entriesCsv, statementPdf } from '@/lib/uno-tools'
@@ -43,8 +44,8 @@ function Statements({ entries, day, sample }: { entries: Entry[]; day: string; s
   const value = options.some(option => option.value === pick) ? pick : options[0].value
   return <div>
     <p className="mb-3 text-sm text-muted">Download withdrawals, expenses, net cash flow and cash on hand for a week, a month or a whole year, with a breakdown and every transaction.</p>
-    <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="group" aria-label="Statement range">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => { setKind(item); setPick('') }}
-      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'bg-[var(--uno-action,#22233c)] text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
+    <div style={{ '--n': 3, '--gap': '4px', '--pad': '4px' } as CSSProperties} className="uno-tabs mb-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="group" aria-label="Statement range">{(['Week', 'Month', 'Year'] as const).map(item => <button type="button" key={item} aria-pressed={item === kind} onClick={() => { setKind(item); setPick('') }}
+      className={`min-h-11 rounded-[10px] text-sm font-extrabold ${item === kind ? 'text-[var(--uno-on-action,white)]' : 'text-muted hover:text-ink'}`}>{item}</button>)}</div>
     <label className="block text-sm font-bold">{kind}<select className={`${input} mt-1`} value={value} onChange={event => setPick(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     <button type="button" className={`${accent} mt-3`} onClick={() => statementPdf(entries, day, sample, statementPeriod(kind, value))}><Icon name="download" size={17} /> Download PDF</button>
   </div>
